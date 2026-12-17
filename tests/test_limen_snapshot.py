@@ -46,8 +46,8 @@ def test_port_matches_real_limen_golden_fixtures():
 
 
 def _bars(
-    preds: list[float], open_: list[float], close: list[float], dpx: list[float],
-) -> tuple[list[float], list[float], list[float], list[float], list[datetime]]:
+    preds: list[float | None], open_: list[float], close: list[float], dpx: list[float],
+) -> tuple[list[float | None], list[float], list[float], list[float], list[datetime]]:
     dt = [datetime.fromisoformat(f'2026-01-0{i + 1}T00:00:00+00:00') for i in range(len(preds))]
     return preds, open_, close, dpx, dt
 
