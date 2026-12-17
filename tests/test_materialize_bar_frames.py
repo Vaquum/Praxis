@@ -137,3 +137,28 @@ def test_no_dispatch_when_manifest_stale(tmp_path: Path) -> None:
     loop.tick_once(SignalBinding(strategy_id='strat', series=_SERIES, interval_seconds=_INTERVAL))
 
     assert runner.signals == []
+
+
+def test_prediction_frame_writes_none_as_null(tmp_path: Path) -> None:
+    import polars as pl
+
+    conduit_dir = tmp_path / 'conduit'
+    arrow_dir = tmp_path / 'arrow'
+    settle = datetime(2026, 1, 1, 1, 0, 0, tzinfo=UTC)
+    first = _open_ns(settle) - _INTERVAL * _NS
+    second = _open_ns(settle)
+
+    materialize_bar_frames(
+        conduit_dir=conduit_dir,
+        arrow_dir=arrow_dir,
+        series=_SERIES,
+        generated_at=settle,
+        ohlcv_rows=[(first, 63800.0, 63900.0), (second, 63900.0, 64000.0)],
+        prediction_rows=[(first, 1, None), (second, None, None)],
+    )
+
+    frame = pl.read_ipc(conduit_dir / _SERIES / 'predictions.arrow')
+
+    assert frame['prediction'].to_list() == [1, None]
+    assert frame['probability'].to_list() == [None, None]
+    assert frame['reason_code'].to_list() == [0, 0]
