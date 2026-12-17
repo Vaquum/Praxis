@@ -49,7 +49,7 @@ def _shift(values: np.ndarray, periods: int, fill: float) -> np.ndarray:
 
 
 def limen_snapshot(
-    predictions: Sequence[float],
+    predictions: Sequence[float | None],
     open_px: Sequence[float],
     close_px: Sequence[float],
     price_change: Sequence[float],
@@ -67,7 +67,8 @@ def limen_snapshot(
     out of scope (Praxis replay uses daily windows).
 
     Args:
-        predictions: Per-bar binary signal (0 exit, 1 enter).
+        predictions: Per-bar binary signal (0 exit, 1 enter); a None is
+            rejected, as Limen rejects a missing prediction.
         open_px: Per-bar open price.
         close_px: Per-bar close price.
         price_change: Per-bar `close - open`; validated against it.

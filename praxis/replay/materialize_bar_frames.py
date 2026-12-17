@@ -36,7 +36,7 @@ def materialize_bar_frames(
     series: str,
     generated_at: datetime,
     ohlcv_rows: list[tuple[int, float, float]],
-    prediction_rows: list[tuple[int, int, float]],
+    prediction_rows: list[tuple[int, int | None, float | None]],
     start_ts: list[int] | None = None,
 ) -> None:
     '''Write the OHLCV frame, prediction frame, and serving manifest.
@@ -52,7 +52,8 @@ def materialize_bar_frames(
         ohlcv_rows: Cumulative `(ts_ns, open, close)` rows up to the
             current bar.
         prediction_rows: Cumulative `(ts_ns, prediction, probability)`
-            rows up to the current bar; every row is marked usable.
+            rows up to the current bar; every row is marked usable, and a
+            None prediction or probability is written as a null.
         start_ts: Cumulative dollar-bar open `ts` values, aligned with
             `ohlcv_rows`. When provided the OHLCV frame carries a
             `start_ts` column, which marks the series as dollar-family
