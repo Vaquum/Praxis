@@ -2018,6 +2018,10 @@
 
 ## v0.101.1 on 17th of December, 2026
 
+### Add
+
+- Add tests for null rows to [`tests/test_load_replay_bars.py`](tests/test_load_replay_bars.py), [`tests/test_materialize_bar_frames.py`](tests/test_materialize_bar_frames.py), [`tests/test_limen_snapshot.py`](tests/test_limen_snapshot.py), [`tests/test_replay_report.py`](tests/test_replay_report.py), [`tests/test_run_replay.py`](tests/test_run_replay.py) and [`tests/test_replay_api.py`](tests/test_replay_api.py)
+
 ### Fix
 
 - Load a prediction row with a null `prediction` or `probability` in [`load_replay_bars`](praxis/replay/load_replay_bars.py) as `None` instead of raising. A majority-vote cohort publishes rows with no probability, which Furnace marks usable, so `int()` and `float()` raised and stopped the replay. [`ReplayBar`](praxis/replay/replay_scenario.py) types both as optional, and [`materialize_bar_frames`](praxis/replay/materialize_bar_frames.py) writes a `None` as a null, so Nexus reads what Furnace published: a null probability reaches the strategy as `_probs` set to `None`, and a null prediction is skipped ([#199](https://github.com/Vaquum/Praxis/issues/199))
@@ -2026,5 +2030,4 @@
 ### Update
 
 - Bump the [`vaquum-nexus`](pyproject.toml) pin to v0.76.3 (`7246185`), whose `PredictLoop` dispatches a row with no probability and skips a row with no prediction
-- Add tests for null rows to [`tests/test_load_replay_bars.py`](tests/test_load_replay_bars.py), [`tests/test_materialize_bar_frames.py`](tests/test_materialize_bar_frames.py), [`tests/test_limen_snapshot.py`](tests/test_limen_snapshot.py), [`tests/test_replay_report.py`](tests/test_replay_report.py), [`tests/test_run_replay.py`](tests/test_run_replay.py) and [`tests/test_replay_api.py`](tests/test_replay_api.py)
 - Record TD-162, a probability outside 0 to 1 passed through unchecked, and TD-163, a missing prediction reported as a non-binary one, in [`docs/TechnicalDebt.md`](docs/TechnicalDebt.md)
