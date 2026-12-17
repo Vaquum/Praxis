@@ -497,3 +497,12 @@ def test_replay_snapshot_independent_of_fill_fees():
         metrics_fee.snapshot_portfolio['rolling_return_net_bps_p50']
         < metrics_no_fee.snapshot_portfolio['rolling_return_net_bps_p50']
     )
+
+
+def test_null_prediction_bar_fails_the_limen_parity_snapshot():
+    from dataclasses import replace
+
+    bars = [_bar(0, '100'), replace(_bar(1, '100'), prediction=None), _bar(2, '100')]
+
+    with pytest.raises(ValueError, match='0 or 1'):
+        build_replay_report(_scenario(bars), [])

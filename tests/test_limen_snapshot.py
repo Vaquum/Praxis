@@ -72,6 +72,11 @@ def test_nan_prediction_raises():
         limen_snapshot(*_bars([1, float('nan')], [100, 100], [101, 101], [1, 1]))
 
 
+def test_none_prediction_raises():
+    with pytest.raises(ValueError, match='0 or 1'):
+        limen_snapshot(*_bars([1, None], [100, 100], [101, 101], [1, 1]))
+
+
 def test_price_change_mismatch_raises():
     with pytest.raises(ValueError, match='close - open'):
         limen_snapshot(*_bars([1, 1], [100, 100], [101, 101], [1, 5]))
