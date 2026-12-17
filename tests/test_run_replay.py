@@ -273,3 +273,95 @@ def test_run_replay_is_deterministic(tmp_path: Path) -> None:
     second = run_replay(_scenario(), work_dir=tmp_path / 'b')
 
     assert first == second
+
+
+_RECORDING_SOURCE = '''
+from __future__ import annotations
+
+from pathlib import Path
+
+from nexus.strategy import Strategy
+
+_RECORD = Path(RECORD_PATH)
+
+
+class Strategy(Strategy):
+
+    def on_save(self):
+        return b""
+
+    def on_load(self, data):
+        pass
+
+    def on_startup(self, params, context):
+        return []
+
+    def on_signal(self, signal, params, context):
+        with _RECORD.open("a") as record:
+            record.write(f"{signal.get('_preds')!r} {signal.get('_probs')!r}\\n")
+        return []
+
+    def on_outcome(self, outcome, params, context):
+        return []
+
+    def on_timer(self, timer_id, params, context):
+        return []
+
+    def on_shutdown(self, params, context):
+        return []
+'''
+
+
+def _null_scenario(
+    rows: list[tuple[int | None, float | None]],
+    strategy_source: str,
+) -> ReplayScenario:
+    first_settle = datetime(2026, 1, 1, 1, 0, 0, tzinfo=UTC)
+    bars = tuple(
+        ReplayBar(
+            ts_ns=int((first_settle + timedelta(seconds=(index - 1) * _INTERVAL)).timestamp() * _NS),
+            settle=first_settle + timedelta(seconds=index * _INTERVAL),
+            open=60000.0 + index * 1000,
+            close=60000.0 + index * 1000,
+            prediction=prediction,
+            probability=probability,
+        )
+        for index, (prediction, probability) in enumerate(rows)
+    )
+
+    return ReplayScenario(
+        account_id='replay-acc',
+        series=_SERIES,
+        interval_seconds=_INTERVAL,
+        symbol=_SYMBOL,
+        capital_pool=Decimal('10000'),
+        filters=_filters(),
+        strategy_source=strategy_source,
+        bars=bars,
+    )
+
+
+def test_run_replay_dispatches_null_probability_and_skips_null_prediction(
+    tmp_path: Path,
+) -> None:
+    record = tmp_path / 'signals.txt'
+    source = _RECORDING_SOURCE.replace('RECORD_PATH', repr(str(record)))
+    scenario = _null_scenario([(1, None), (None, None), (0, 0.2)], source)
+
+    with pytest.raises(ValueError, match='0 or 1'):
+        run_replay(scenario, work_dir=tmp_path / 'run')
+
+    assert record.read_text().splitlines() == ['1 None', '0 0.2']
+
+
+def test_run_replay_completes_with_null_probabilities(tmp_path: Path) -> None:
+    result = run_replay(
+        _null_scenario([(1, None), (0, None)], _STRATEGY_SOURCE),
+        work_dir=tmp_path,
+    )
+
+    assert result.bars == 2
+    assert result.fills == 2
+    assert result.buy_qty == result.sell_qty
+    assert result.realized_pnl > Decimal(0)
+    assert result.metrics.trade_count == 1

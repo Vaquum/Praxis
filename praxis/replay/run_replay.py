@@ -223,7 +223,7 @@ def _drive(
     '''Walk the scenario's bars, dispatching each through PredictLoop.'''
 
     ohlcv_rows: list[tuple[int, float, float]] = []
-    prediction_rows: list[tuple[int, int, float]] = []
+    prediction_rows: list[tuple[int, int | None, float | None]] = []
     dollar_open_ts: list[int] = []
     bindings = runtime.sequencer.signal_bindings
 

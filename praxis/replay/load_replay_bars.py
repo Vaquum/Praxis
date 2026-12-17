@@ -95,8 +95,8 @@ def load_replay_bars(
                 ),
                 open=float(row['open']),
                 close=float(row['close']),
-                prediction=int(row['prediction']),
-                probability=float(row['probability']),
+                prediction=None if row['prediction'] is None else int(row['prediction']),
+                probability=None if row['probability'] is None else float(row['probability']),
                 start_ts_ns=int(row[_DOLLAR_OPEN_COLUMN]) if is_dollar else None,
             ),
         )

@@ -2015,3 +2015,19 @@
 - Order [the index](docs/wiki/README.md) by the chain the work runs down rather than by repository. How the wiki works and where to start now head the page, where the account of what is covered had stood at line 810 of 821, below every entry; the walk from a strategy through the checks, the money set aside, the command, the send and the outcome replaces a start that began at a trade; and the Nexus groups precede the Praxis vocabulary they hand work to. The heading that read "what Nexus does with the money" is split into eight, having grown to 323 of the 719 entries while drawing on 94 modules with none above a twentieth of it, where every other heading of twenty or more rests on two to eight with one of them between a third and all of it; the Praxis modules parked under it return to the headings that already name them, leaving the largest at 72. Every entry is carried over as it was written
 
 - Say that both repositories are written, in [the index](docs/wiki/README.md). The line read that Praxis was the side that had been written, which its own next three sentences contradict — all 70 Nexus modules named, 64 carrying a row, every one of those accounted for in full — and which 233 of the index's entries contradict too
+
+## v0.101.1 on 17th of December, 2026
+
+### Add
+
+- Add tests for null rows to [`tests/test_load_replay_bars.py`](tests/test_load_replay_bars.py), [`tests/test_materialize_bar_frames.py`](tests/test_materialize_bar_frames.py), [`tests/test_limen_snapshot.py`](tests/test_limen_snapshot.py), [`tests/test_replay_report.py`](tests/test_replay_report.py), [`tests/test_run_replay.py`](tests/test_run_replay.py) and [`tests/test_replay_api.py`](tests/test_replay_api.py)
+
+### Fix
+
+- Load a prediction row with a null `prediction` or `probability` in [`load_replay_bars`](praxis/replay/load_replay_bars.py) as `None` instead of raising. A majority-vote cohort publishes rows with no probability, which Furnace marks usable, so `int()` and `float()` raised and stopped the replay. [`ReplayBar`](praxis/replay/replay_scenario.py) types both as optional, and [`materialize_bar_frames`](praxis/replay/materialize_bar_frames.py) writes a `None` as a null, so Nexus reads what Furnace published: a null probability reaches the strategy as `_probs` set to `None`, and a null prediction is skipped ([#199](https://github.com/Vaquum/Praxis/issues/199))
+- Refuse a replay request whose range holds a bar with no prediction, in [`replay_api`](praxis/replay/replay_api.py), with a 400 naming the bar's `ts`. [`limen_snapshot`](praxis/metrics/limen_snapshot.py) rejects a missing prediction, as Limen's backtest does, so such a run replayed every bar and only then failed
+
+### Update
+
+- Bump the [`vaquum-nexus`](pyproject.toml) pin to v0.76.3 (`7246185`), whose `PredictLoop` dispatches a row with no probability and skips a row with no prediction
+- Record TD-162, a probability outside 0 to 1 passed through unchecked, and TD-163, a missing prediction reported as a non-binary one, in [`docs/TechnicalDebt.md`](docs/TechnicalDebt.md)

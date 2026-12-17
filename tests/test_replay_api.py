@@ -320,3 +320,33 @@ async def test_empty_range_rejected(tmp_path: Path) -> None:
     async with TestClient(TestServer(app)) as client:
         post = await client.post('/replay', json=payload)
         assert post.status == 400
+
+
+@pytest.mark.asyncio
+async def test_null_prediction_rejected_before_the_run(tmp_path: Path) -> None:
+    arrow_dir, conduit_dir = _write_frames(tmp_path)
+    pl.DataFrame(
+        {
+            'ts': [1000 * _NS, 1900 * _NS],
+            'prediction': [1, None],
+            'probability': [0.9, None],
+            'reason_code': [0, 0],
+        },
+        schema={
+            'ts': pl.Int64,
+            'prediction': pl.Int64,
+            'probability': pl.Float64,
+            'reason_code': pl.Int64,
+        },
+    ).write_ipc(conduit_dir / 'time_15m' / 'latest.arrow')
+    app = build_replay_app(
+        arrow_dir=arrow_dir, conduit_dir=conduit_dir, work_root=tmp_path / 'runs',
+    )
+
+    async with TestClient(TestServer(app)) as client:
+        post = await client.post('/replay', json=_payload())
+        body = await post.json()
+
+    assert post.status == 400
+    assert body['error'].startswith(f'bar at ts {1900 * _NS} has no prediction')
+    assert not (tmp_path / 'runs').exists()

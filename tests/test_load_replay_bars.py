@@ -157,3 +157,31 @@ def test_range_filter_on_settle(tmp_path: Path) -> None:
 
     assert len(bars) == 1
     assert bars[0].ts_ns == 1900 * _NS
+
+
+def test_loads_null_prediction_and_probability_as_none(tmp_path: Path) -> None:
+    opens = [1000 * _NS, 1900 * _NS, 2800 * _NS]
+    arrow_dir, conduit_dir = _write(
+        tmp_path,
+        'time_15m',
+        {'ts': opens, 'open': [59900.0, 60900.0, 61900.0], 'close': [60000.0, 61000.0, 62000.0]},
+        {'ts': pl.Int64, 'open': pl.Float64, 'close': pl.Float64},
+        {
+            'ts': opens,
+            'prediction': [1, None, 0],
+            'probability': [None, None, 0.2],
+            'reason_code': [0, 0, 0],
+        },
+    )
+
+    bars = load_replay_bars(
+        arrow_dir=arrow_dir,
+        conduit_dir=conduit_dir,
+        series='time_15m',
+        interval_seconds=_INTERVAL,
+        start=datetime.fromtimestamp(0, tz=UTC),
+        end=datetime.fromtimestamp(100000, tz=UTC),
+    )
+
+    assert [bar.prediction for bar in bars] == [1, None, 0]
+    assert [bar.probability for bar in bars] == [None, None, 0.2]

@@ -26,8 +26,10 @@ class ReplayBar:
         open: The bar's open price; the intrabar move `close - open` is the
             Limen-parity entry-bar return.
         close: The bar's close price, used as the fill price.
-        prediction: Binary signal, 0 (exit) or 1 (enter).
-        probability: Model probability carried on the signal.
+        prediction: Binary signal, 0 (exit) or 1 (enter); None when the
+            producer published no prediction.
+        probability: Model probability carried on the signal; None when
+            the producer published no probability.
         start_ts_ns: The bar's open `ts` for dollar bars (whose `ts_ns`
             is the settle); None for time bars. Its presence makes the
             OHLCV frame carry a `start_ts` column, which is how the price
@@ -38,8 +40,8 @@ class ReplayBar:
     settle: datetime
     open: float
     close: float
-    prediction: int
-    probability: float
+    prediction: int | None
+    probability: float | None
     start_ts_ns: int | None = None
 
 
