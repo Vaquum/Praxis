@@ -30,7 +30,7 @@ from aiohttp import web
 
 from praxis.infrastructure.venue_adapter import SymbolFilters
 from praxis.replay.load_replay_bars import load_replay_bars
-from praxis.replay.replay_scenario import ReplayScenario
+from praxis.replay.replay_scenario import ReplayBar, ReplayScenario
 from praxis.replay.metrics_serialization import metrics_to_json, trade_to_json
 from praxis.replay.run_replay import ReplayResult, run_replay
 
@@ -73,6 +73,35 @@ class _RunRecord:
     status: str
     result: ReplayResult | None = None
     error: str | None = None
+
+
+def _bars_error(bars: tuple[ReplayBar, ...], max_bars: int) -> str | None:
+
+    '''Return why a request's bars cannot be replayed, or None when they can.
+
+    Args:
+        bars: The bars the request's range resolves to.
+        max_bars: The most bars a single run may replay.
+
+    Returns:
+        The refusal message for an empty range, a bar with no prediction or a range over the limit, else None
+    '''
+
+    if not bars:
+        return 'no usable bars in the requested range'
+
+    missing = next((bar for bar in bars if bar.prediction is None), None)
+
+    if missing is not None:
+        return (
+            f'bar at ts {missing.ts_ns} has no prediction; the Limen-parity '
+            'snapshot rejects a series with a missing prediction'
+        )
+
+    if len(bars) > max_bars:
+        return f'range resolves to {len(bars)} bars, over the {max_bars} limit'
+
+    return None
 
 
 def build_replay_app(
@@ -129,21 +158,10 @@ def build_replay_app(
         except (KeyError, ValueError, TypeError, InvalidOperation) as exc:
             return web.json_response({'error': str(exc)}, status=400)
 
-        if not scenario.bars:
-            return web.json_response(
-                {'error': 'no usable bars in the requested range'}, status=400,
-            )
+        bars_error = _bars_error(scenario.bars, max_bars)
 
-        if len(scenario.bars) > max_bars:
-            return web.json_response(
-                {
-                    'error': (
-                        f'range resolves to {len(scenario.bars)} bars, '
-                        f'over the {max_bars} limit'
-                    ),
-                },
-                status=400,
-            )
+        if bars_error is not None:
+            return web.json_response({'error': bars_error}, status=400)
 
         run_id = uuid.uuid4().hex
 
