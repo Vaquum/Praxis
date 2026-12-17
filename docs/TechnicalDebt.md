@@ -1592,3 +1592,23 @@ Closing it means reading the disposition's leading verb rather than scanning the
 Two costs follow. Every test of the check has to patch a module attribute to point at a different file, which is why `TestSettledCandidates` monkeypatches `check_wiki.REGISTER` rather than passing a string. And the register is read once more per gate run than it needs to be, on a file the gate already holds in memory.
 
 Closing it means giving the function the signature its neighbours have and reading the register in `main()` alongside the other checks that share it. It is recorded rather than done because the change touches the call site in `main()` and the three tests, and none of that alters what the gate accepts or refuses.
+
+## TD-162: Replay passes a probability outside 0 to 1 through unchecked
+
+**Origin**: Pre-PR integrity review, December 2026 ([#199](https://github.com/Vaquum/Praxis/issues/199))
+**Severity**: Low — no strategy in Praxis reads `_probs`
+**Module**: `praxis/replay/load_replay_bars.py`
+
+`load_replay_bars` converts a published probability with `float()` and checks nothing else, and Nexus `PredictLoop` does the same before setting `_probs`. A row published with a probability of 1.7 or -0.2 therefore reaches a strategy as a probability. A null or NaN probability is handled; only the range is unchecked. Nexus records the same gap as TD-100.
+
+Closing it means deciding with Nexus whether such a row is skipped or carried with `_probs` set to `None`, and doing the same in replay. It is recorded rather than done because the check belongs where live rows are read, in Nexus, and replay should follow that decision rather than set its own.
+
+## TD-163: A missing prediction in the Limen-parity snapshot is reported as a non-binary one
+
+**Origin**: Greybeard pre-PR review, December 2026 ([#199](https://github.com/Vaquum/Praxis/issues/199))
+**Severity**: Minor — the replay API refuses such a series before the run, with a message naming the bar
+**Module**: `praxis/metrics/limen_snapshot.py`
+
+`limen_snapshot` rejects a `None` prediction only because NumPy converts it to NaN, which then fails the 0-or-1 check. The error reads `predictions must contain only 0 or 1` and names neither the bar nor the missing value. A caller of `run_replay` other than the replay API, such as a test or script, sees only that message after the whole run.
+
+Closing it means rejecting a `None` by name, with its position, before the conversion. It is recorded rather than done because the replay API, the one production caller, refuses the series up front.
