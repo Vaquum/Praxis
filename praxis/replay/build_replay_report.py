@@ -13,6 +13,7 @@ from praxis.core.domain.enums import OrderSide
 from praxis.core.domain.events import FillReceived
 from praxis.metrics.ledger_metrics import LedgerTrade, ledger_metrics
 from praxis.metrics.limen_snapshot import limen_snapshot
+from praxis.metrics.trade_execution import trade_execution
 from praxis.metrics.metric_step import MetricStep
 from praxis.metrics.snapshot_metrics import snapshot_metrics
 from praxis.replay.replay_report import ReplayMetrics, Trade
@@ -54,7 +55,9 @@ def build_replay_report(
 
     return build_metrics_from_timeline(
         scenario.capital_pool, scenario.interval_seconds, fills, timeline,
-        _limen_snapshot_from_bars(scenario.bars),
+        trade_execution(scenario.bars, scenario.interval_seconds, scenario.binding.contract or {})
+        if scenario.binding.mode == 'target_exposure'
+        else _limen_snapshot_from_bars(scenario.bars),
     )
 
 

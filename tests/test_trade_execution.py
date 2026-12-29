@@ -44,3 +44,31 @@ def test_missing_barrier_evidence() -> None:
     contract = _FIXTURE['cases'][1]['contract']
     with pytest.raises(ValueError, match='barrier OHLC'):
         trade_execution([replace(_BARS[0], high=None)], _INTERVAL, contract)
+
+
+def test_report_uses_contract_equity() -> None:
+    from decimal import Decimal
+
+    from nexus.strategy.trade_contract import contract_digest
+
+    from praxis.infrastructure.venue_adapter import SymbolFilters
+    from praxis.replay.build_replay_report import build_replay_report
+    from praxis.replay.replay_contract import ReplayContract
+    from praxis.replay.replay_scenario import ReplayScenario
+
+    case = _FIXTURE['cases'][0]
+    contract = case['contract']
+    product = contract['policy']['product']
+    step = Decimal(str(product['quantity_step']))
+    filters = SymbolFilters(
+        symbol=product['instrument'], tick_size=Decimal('0.01'), lot_step=step,
+        lot_min=step, lot_max=Decimal('9000'), min_notional=Decimal(str(product['min_notional'])),
+    )
+    scenario = ReplayScenario(
+        account_id='replay-acc', series='time_1h', interval_seconds=_INTERVAL,
+        symbol=filters.symbol, capital_pool=Decimal('20000'), filters=filters,
+        strategy_source='', bars=_BARS,
+        binding=ReplayContract('target_exposure', contract_digest(contract), contract),
+    )
+    _, result = build_replay_report(scenario, [])
+    assert result.snapshot == pytest.approx(case['metrics'], abs=1e-12, rel=1e-12)

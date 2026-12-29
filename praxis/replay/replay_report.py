@@ -72,10 +72,8 @@ class ReplayMetrics:
         exposure_pct: Share of bars closed holding a position, percent.
         final_equity: Cash plus marked position at the last bar close.
         open_position_qty: Base quantity still open at the run's end.
-        snapshot: The Limen `backtest_snapshot` distribution metrics run
-            over the run's bars (predictions + OHLC), bit-for-bit equal to
-            Limen. Populated for replay; empty for paper, where a Limen bar
-            backtest is undefined on live marks.
+        snapshot: Limen binary backtest metrics or cash-spot trade ledger
+            metrics for a target-exposure replay. Empty for paper trading.
         snapshot_portfolio: The distribution metrics on a total-account-
             equity basis (return on deployed capital from the actual fills,
             not Limen-comparable); keys present with `None` where undefined.

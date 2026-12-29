@@ -29,6 +29,7 @@ from typing import Any
 from aiohttp import web
 
 from praxis.infrastructure.venue_adapter import SymbolFilters
+from praxis.metrics.trade_execution import validate_execution
 from praxis.replay.load_replay_bars import load_replay_bars
 from praxis.replay.replay_contract import replay_contract
 from praxis.replay.replay_scenario import ReplayBar, ReplayScenario
@@ -237,6 +238,9 @@ def _scenario_from_request(
         start=start,
         end=end,
     )
+
+    if binding.mode == 'target_exposure':
+        validate_execution(bars, interval_seconds, binding.contract or {})
 
     return ReplayScenario(
         account_id=str(payload['account_id']),
