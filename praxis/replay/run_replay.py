@@ -35,7 +35,7 @@ from praxis.core.domain.events import FillReceived, TradeOutcomeProduced
 from praxis.infrastructure.secret_store import Credentials
 from praxis.infrastructure.venue_adapter import VenueAdapter
 from praxis.launcher import InstanceConfig, Launcher, _NexusRuntime
-from praxis.replay.materialize_bar_frames import materialize_bar_frames
+from praxis.replay.materialize_bar_frames import materialize_bar_frames, publish_binding
 from praxis.replay.replay_clock import ReplayClock
 from praxis.replay.replay_scenario import ReplayScenario
 from praxis.replay.build_replay_report import build_replay_report
@@ -111,6 +111,7 @@ def run_replay(
     manifest_path = work_dir / 'manifest.yaml'
     manifest_path.write_text(_manifest_yaml(scenario))
 
+    publish_binding(conduit_dir, scenario.series, scenario.bars[0].settle, scenario.binding)
     clock = ReplayClock(scenario.bars[0].settle)
     adapter = ReplayVenueAdapter(
         clock=clock.now,
@@ -223,7 +224,7 @@ def _drive(
     '''Walk the scenario's bars, dispatching each through PredictLoop.'''
 
     ohlcv_rows: list[tuple[int, float, float]] = []
-    prediction_rows: list[tuple[int, int | None, float | None]] = []
+    prediction_rows: list[tuple[int, int | float | None, float | None]] = []
     dollar_open_ts: list[int] = []
     bindings = runtime.sequencer.signal_bindings
 
@@ -241,6 +242,7 @@ def _drive(
             generated_at=bar.settle,
             ohlcv_rows=ohlcv_rows,
             prediction_rows=prediction_rows,
+            binding=scenario.binding,
             start_ts=dollar_open_ts or None,
         )
         adapter.set_price(Decimal(str(bar.close)))
@@ -317,6 +319,8 @@ def _manifest_yaml(scenario: ReplayScenario) -> str:
     '''Render the per-account manifest the StartupSequencer loads.'''
 
     capital = int(scenario.capital_pool)
+    digest = scenario.binding.digest
+    declaration = f'    trade_contract_digest: "{digest}"\n' if digest else ''
 
     return (
         f'account_id: {scenario.account_id}\n'
@@ -325,6 +329,7 @@ def _manifest_yaml(scenario: ReplayScenario) -> str:
         f'strategies:\n'
         f'  - id: replay_strat\n'
         f'    file: {_STRATEGY_FILENAME}\n'
+        f'{declaration}'
         f'    signal:\n'
         f'      series: {scenario.series}\n'
         f'      interval_seconds: {scenario.interval_seconds}\n'

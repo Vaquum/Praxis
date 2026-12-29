@@ -21,7 +21,9 @@ from pathlib import Path
 
 import polars as pl
 
-__all__ = ['materialize_bar_frames']
+from praxis.replay.replay_contract import BINARY, ReplayContract
+
+__all__ = ['materialize_bar_frames', 'publish_binding']
 
 _MANIFEST_NAME = 'serving_manifest.json'
 _LATEST_ARROW = 'latest.arrow'
@@ -36,7 +38,8 @@ def materialize_bar_frames(
     series: str,
     generated_at: datetime,
     ohlcv_rows: list[tuple[int, float, float]],
-    prediction_rows: list[tuple[int, int | None, float | None]],
+    prediction_rows: list[tuple[int, int | float | None, float | None]],
+    binding: ReplayContract = BINARY,
     start_ts: list[int] | None = None,
 ) -> None:
     '''Write the OHLCV frame, prediction frame, and serving manifest.
@@ -54,6 +57,7 @@ def materialize_bar_frames(
         prediction_rows: Cumulative `(ts_ns, prediction, probability)`
             rows up to the current bar; every row is marked usable, and a
             None prediction or probability is written as a null.
+        binding: Mode and verified contract to publish for Nexus.
         start_ts: Cumulative dollar-bar open `ts` values, aligned with
             `ohlcv_rows`. When provided the OHLCV frame carries a
             `start_ts` column, which marks the series as dollar-family
@@ -93,14 +97,41 @@ def materialize_bar_frames(
         },
         schema={
             'ts': pl.Int64,
-            'prediction': pl.Int64,
+            'prediction': pl.Float64,
             'probability': pl.Float64,
-            'reason_code': pl.Int64,
+            'reason_code': pl.Int8,
         },
     ).write_ipc(series_conduit_dir / _PREDICTIONS_ARROW)
 
+    publish_binding(conduit_dir, series, generated_at, binding)
+
+
+def publish_binding(
+    conduit_dir: Path, series: str, generated_at: datetime, binding: ReplayContract,
+) -> None:
+
+    '''
+    Create the serving manifest after publishing the verified contract.
+
+    Args:
+        conduit_dir (Path): Private replay output folder
+        series (str): Replayed series name
+        generated_at (datetime): Replay clock timestamp
+        binding (ReplayContract): Series publication validated at admission
+    '''
+
+    if binding.contract is not None:
+        path = conduit_dir / series / 'trade_contract.json'
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(binding.contract, allow_nan=False))
     manifest = {
+        'version': 1,
         'generated_at': generated_at.isoformat(),
-        'series': {series: {'path': f'{series}/{_PREDICTIONS_ARROW}'}},
+        'series': {series: {
+            'path': f'{series}/{_PREDICTIONS_ARROW}',
+            'prediction_mode': binding.mode,
+            'trade_contract_digest': binding.digest,
+        }},
     }
     (conduit_dir / _MANIFEST_NAME).write_text(json.dumps(manifest), encoding='utf-8')
