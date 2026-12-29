@@ -72,3 +72,37 @@ def test_report_uses_contract_equity() -> None:
     )
     _, result = build_replay_report(scenario, [])
     assert result.snapshot == pytest.approx(case['metrics'], abs=1e-12, rel=1e-12)
+
+
+@pytest.mark.parametrize(('field', 'value'), [('quantity_step', 0), ('min_notional', -1), ('initial_margin_fraction', 0)])
+def test_reject_invalid_product(field: str, value: int) -> None:
+    contract = _FIXTURE['cases'][0]['contract']
+    policy = contract['policy']
+    product = {**policy['product'], field: value}
+    with pytest.raises(ValueError, match=r'quantity step|margin'):
+        trade_execution(_BARS, _INTERVAL, {**contract, 'policy': {**policy, 'product': product}})
+
+
+@pytest.mark.parametrize(('key', 'value'), [('fee_bps', -1), ('max_exposure', 0), ('slip_bps', 10000), ('timer_interval_seconds', 0), ('take_profit_bps', 10000)])
+def test_reject_invalid_policy(key: str, value: int) -> None:
+    contract = _FIXTURE['cases'][0]['contract']
+    policy = {**contract['policy'], key: value}
+    with pytest.raises(ValueError, match=r'invalid|must be'):
+        trade_execution(_BARS, _INTERVAL, {**contract, 'policy': policy})
+
+
+def test_dynamic_distances_follow_real_settlements() -> None:
+    case = _FIXTURE['cases'][1]
+    contract = case['contract']
+    policy = contract['policy']
+    dynamic = {**policy, 'stop_loss_bps': None, 'stop_loss_bps_column': 'stop_distance'}
+    rows = [
+        {**row, '__barrier_ready__': True, 'stop_distance': policy['stop_loss_bps']}
+        for row in contract['signal_rows']
+    ]
+    bound = {**contract, 'policy': dynamic, 'signal_rows': rows}
+    assert trade_execution(_BARS, _INTERVAL, bound) == pytest.approx(case['metrics'])
+    with pytest.raises(ValueError, match='duplicate barrier timestamp'):
+        trade_execution(_BARS, _INTERVAL, {**bound, 'signal_rows': [*rows, rows[0]]})
+    with pytest.raises(ValueError, match='missing barrier data'):
+        trade_execution(_BARS, _INTERVAL, {**bound, 'signal_rows': rows[1:]})

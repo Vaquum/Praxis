@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,7 @@ class ReplayContract:
     mode: str = 'binary'
     digest: str | None = None
     contract: dict[str, Any] | None = None
+    frame_name: str = field(default='latest.arrow', compare=False)
 
     def prediction(self, value: float | None, ts: int) -> int | float | None:
 
@@ -70,12 +71,19 @@ def replay_contract(root: Path, series: str) -> ReplayContract:
     entry = entries.get(series) if isinstance(entries, dict) else None
     if not isinstance(entry, dict):
         raise ValueError(f'serving manifest does not list {series!r}')
+    version = manifest.get('version', 1)
+    if type(version) is not int or version != 1:
+        raise ValueError('unsupported serving manifest version')
+    path = entry.get('path')
+    if path not in (f'{series}/latest.arrow', f'{series}/predictions.arrow'):
+        raise ValueError(f'invalid prediction path for {series!r}')
+    frame_name = Path(path).name
     mode = entry.get('prediction_mode', 'binary')
     digest = entry.get('trade_contract_digest')
     if mode not in ('binary', 'target_exposure'):
         raise ValueError(f'unknown prediction mode for {series!r}')
     if mode == 'binary' and digest is None:
-        return ReplayContract()
+        return ReplayContract(frame_name=frame_name)
     if not isinstance(digest, str) or not digest:
         raise ValueError(f'missing trade contract digest for {series!r}')
     try:
@@ -84,7 +92,7 @@ def replay_contract(root: Path, series: str) -> ReplayContract:
         raise ValueError(f'cannot read trade contract for {series!r}') from exc
     if contract['policy'].get('prediction_mode', mode) != mode:
         raise ValueError('trade contract and manifest prediction modes differ')
-    return ReplayContract(mode, digest, contract)
+    return ReplayContract(mode, digest, contract, frame_name)
 
 
 BINARY = ReplayContract()

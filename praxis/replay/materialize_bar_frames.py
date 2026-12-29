@@ -120,9 +120,12 @@ def publish_binding(
         binding (ReplayContract): Series publication validated at admission
     '''
 
+    manifest_path = conduit_dir / _MANIFEST_NAME
     if binding.contract is not None:
         path = conduit_dir / series / 'trade_contract.json'
-        if not path.exists():
+        previous = json.loads(manifest_path.read_bytes()) if manifest_path.is_file() else {}
+        entry = previous.get('series', {}).get(series, {})
+        if not path.is_file() or entry.get('trade_contract_digest') != binding.digest:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(binding.contract, allow_nan=False))
     manifest = {
@@ -134,4 +137,4 @@ def publish_binding(
             'trade_contract_digest': binding.digest,
         }},
     }
-    (conduit_dir / _MANIFEST_NAME).write_text(json.dumps(manifest), encoding='utf-8')
+    manifest_path.write_text(json.dumps(manifest), encoding='utf-8')

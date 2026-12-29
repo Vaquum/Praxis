@@ -186,3 +186,23 @@ def test_publish_signed_binding(tmp_path: Path) -> None:
     assert replay_contract(root, _SERIES) == binding
     entry = json.loads((root / 'serving_manifest.json').read_bytes())['series'][_SERIES]
     assert pl.read_ipc(root / entry['path'])['prediction'][0] == bar['target']
+
+
+def test_replace_and_restore_contract(tmp_path: Path) -> None:
+    import json
+
+    from nexus.strategy.trade_contract import contract_digest
+
+    from praxis.replay.materialize_bar_frames import publish_binding
+    from praxis.replay.replay_contract import BINARY, ReplayContract, replay_contract
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures/cash_spot_golden.json').read_bytes())
+    bindings = [
+        ReplayContract('target_exposure', contract_digest(case['contract']), case['contract'])
+        for case in fixture['cases']
+    ]
+    for binding in (bindings[0], bindings[1], BINARY, bindings[2], bindings[0]):
+        publish_binding(tmp_path, _SERIES, datetime.now(UTC), binding)
+        loaded = replay_contract(tmp_path, _SERIES)
+        assert loaded == binding
+        assert loaded.frame_name == 'predictions.arrow'

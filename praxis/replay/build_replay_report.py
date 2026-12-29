@@ -13,9 +13,9 @@ from praxis.core.domain.enums import OrderSide
 from praxis.core.domain.events import FillReceived
 from praxis.metrics.ledger_metrics import LedgerTrade, ledger_metrics
 from praxis.metrics.limen_snapshot import limen_snapshot
-from praxis.metrics.trade_execution import trade_execution
 from praxis.metrics.metric_step import MetricStep
 from praxis.metrics.snapshot_metrics import snapshot_metrics
+from praxis.metrics.trade_execution import trade_execution
 from praxis.replay.replay_report import ReplayMetrics, Trade
 from praxis.replay.replay_scenario import ReplayBar, ReplayScenario
 

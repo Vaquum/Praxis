@@ -31,9 +31,9 @@ from aiohttp import web
 from praxis.infrastructure.venue_adapter import SymbolFilters
 from praxis.metrics.trade_execution import validate_execution
 from praxis.replay.load_replay_bars import load_replay_bars
+from praxis.replay.metrics_serialization import metrics_to_json, trade_to_json
 from praxis.replay.replay_contract import replay_contract
 from praxis.replay.replay_scenario import ReplayBar, ReplayScenario
-from praxis.replay.metrics_serialization import metrics_to_json, trade_to_json
 from praxis.replay.run_replay import ReplayResult, run_replay
 
 __all__ = ['build_replay_app', 'serve_replay_app']

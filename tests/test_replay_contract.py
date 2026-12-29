@@ -19,7 +19,7 @@ def test_manifest_admission(tmp_path: Path) -> None:
     manifest.write_text(json.dumps({'series': {}}))
     with pytest.raises(ValueError, match='does not list'):
         replay_contract(tmp_path, series)
-    entry = {'prediction_mode': 'target_exposure', 'trade_contract_digest': contract_digest(contract)}
+    entry = {'path': f'{series}/latest.arrow', 'prediction_mode': 'target_exposure', 'trade_contract_digest': contract_digest(contract)}
     manifest.write_text(json.dumps({'series': {series: entry}}))
     path = tmp_path / series / 'trade_contract.json'
     path.parent.mkdir()
@@ -34,3 +34,11 @@ def test_manifest_admission(tmp_path: Path) -> None:
     assert binding.prediction(bar['target'], bar['start_ns']) == bar['target']
     with pytest.raises(ValueError, match='bounds'):
         binding.prediction(-bar['target'], bar['start_ns'])
+
+
+@pytest.mark.parametrize(('version', 'path'), [(2, 'hour/latest.arrow'), (1, 'day/latest.arrow'), (1, '../latest.arrow')])
+def test_refuse_unknown_frame(tmp_path: Path, version: int, path: str) -> None:
+    manifest = {'version': version, 'series': {'hour': {'path': path}}}
+    (tmp_path / 'serving_manifest.json').write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match=r'version|path'):
+        replay_contract(tmp_path, 'hour')

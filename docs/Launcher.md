@@ -118,10 +118,6 @@ In live mode the launcher also asserts each key is trade-only before any account
 
 `ArrowPriceStore.latest_close(series, interval_seconds)` reads `<PRAXIS_ARROW_DIR>/<series>/latest.arrow` (an OHLCV IPC frame written by Furnace, carrying `ts`, `open`, `close` — plus `high`, `low`, `volume` — and `start_ts` for dollar series) and returns the latest closed bar's `close` as a `Decimal`. It uses only `ts`/`close`; the replay loader (`load_replay_bars`) also reads `open` to feed the Limen-parity snapshot's entry-bar return. A bar with open timestamp `ts` (Int64 UTC epoch nanoseconds) is closed when `ts + interval_seconds` nanoseconds is at or before now, so the still-forming final bar is excluded.
 
-Replay reads the selected series from `serving_manifest.json`. An absent manifest permits legacy binary files. When present, the manifest must list the series. A binary fraction fails admission with its bar timestamp. Signed replay verifies the contract digest, publishes the contract before Nexus startup, and preserves fractional predictions. Cash-spot targets must be between zero and one.
-
-The signed report uses the requested bars and the contract's policy and initial equity. It marks open inventory at the last price. Price barriers require recorded highs and lows. Dynamic barriers also require the original readiness and distances at each signal time. Replay rejects missing evidence. The report describes Limen's execution on those inputs. Actual strategy fills remain in the separate portfolio metrics.
-
 The method returns `None` — which aborts the MTM tick and yields no fallback price for ENTER actions — when:
 
 - the frame file is absent (transient atomic-swap between Furnace writes)
@@ -129,6 +125,12 @@ The method returns `None` — which aborts the MTM tick and yields no fallback p
 - no bar in the frame is yet closed
 - the latest closed bar is staler than approximately three intervals (frozen-feed guard)
 - the close value is missing or non-finite
+
+## Replay contracts
+
+Replay reads the selected series from `serving_manifest.json`. An absent manifest permits legacy binary files. When present, the manifest must list the series and point to its `latest.arrow` or replay-generated `predictions.arrow`. Replay supports manifest version 1. A binary fraction fails admission with its bar timestamp. Signed replay verifies the contract digest, publishes the contract before Nexus startup, and preserves fractional predictions. Cash-spot targets must be between zero and one.
+
+The signed report uses the requested bars and the contract's policy and initial equity. It marks open inventory at the last price. Price barriers require recorded highs and lows. Dynamic barriers also require the original readiness and distances at each signal time. Replay rejects missing evidence. The report describes Limen's execution on those inputs. Actual strategy fills remain in the separate portfolio metrics.
 
 ## Healthz
 

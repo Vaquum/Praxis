@@ -2031,3 +2031,17 @@
 
 - Bump the [`vaquum-nexus`](pyproject.toml) pin to v0.76.3 (`7246185`), whose `PredictLoop` dispatches a row with no probability and skips a row with no prediction
 - Record TD-162, a probability outside 0 to 1 passed through unchecked, and TD-163, a missing prediction reported as a non-binary one, in [`docs/TechnicalDebt.md`](docs/TechnicalDebt.md)
+
+## v0.102.0 on 29th of December, 2026
+
+### Add
+
+- Add `target_exposure` replay with verified trade contracts, fractional predictions and a cash-spot parity report checked against Limen 6.0.1 ([#201](https://github.com/Vaquum/Praxis/issues/201))
+
+### Fix
+
+- Reject fractional binary predictions with the offending bar timestamp in `load_replay_bars`
+
+### Update
+
+- Bump `vaquum-nexus` to v0.77.0 (`9ef6500`) and pass the bound strategy parameters to the prediction, timer and outcome loops

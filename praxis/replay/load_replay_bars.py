@@ -2,7 +2,7 @@
 
 A replay run over real history slices a `[start, end]` window out of the
 projection frames Praxis already mounts read-only: the Conduit prediction
-frame (`<conduit>/<series>/latest.arrow`, full history of
+frame (the manifest path or legacy `<series>/latest.arrow`, containing
 `ts, prediction, probability, reason_code`) and the control-plane OHLCV
 frame (`<arrow>/<series>/latest.arrow`, `ts, open, close`, plus `start_ts`
 for dollar series). The two are joined on the shared `ts`, usable rows are
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
+from typing import Literal
 
 import polars as pl
 
@@ -64,7 +65,10 @@ def load_replay_bars(
 
     binding = binding or replay_contract(conduit_dir, series)
     ohlcv = pl.read_ipc(arrow_dir / series / _LATEST_ARROW, memory_map=True)
-    predictions = pl.read_ipc(conduit_dir / series / _LATEST_ARROW, memory_map=True)
+    path = conduit_dir / series / binding.frame_name
+    if not path.is_file():
+        raise ValueError(f'missing prediction file for {series!r}')
+    predictions = pl.read_ipc(path, memory_map=True)
 
     is_dollar = _DOLLAR_OPEN_COLUMN in ohlcv.columns
     ohlcv_columns = ['ts', 'open', 'close']
@@ -75,7 +79,8 @@ def load_replay_bars(
         ohlcv_columns.append(_DOLLAR_OPEN_COLUMN)
 
     usable = predictions.filter(pl.col('reason_code') == _USABLE_REASON_CODE)
-    joined = usable.join(ohlcv.select(ohlcv_columns), on='ts', how='inner').sort('ts')
+    how: Literal['left', 'inner'] = 'left' if binding.mode == 'target_exposure' else 'inner'
+    joined = usable.join(ohlcv.select(ohlcv_columns), on='ts', how=how).sort('ts')
 
     interval_ns = interval_seconds * _NS_PER_SECOND
     start_ns = int(start.timestamp() * _NS_PER_SECOND)
@@ -90,6 +95,8 @@ def load_replay_bars(
         if settle_ns < start_ns or settle_ns > end_ns:
             continue
 
+        if row['open'] is None or row['close'] is None:
+            raise ValueError(f'missing execution prices at ts {ts_ns}')
         settle_seconds, settle_nanos = divmod(settle_ns, _NS_PER_SECOND)
 
         bars.append(

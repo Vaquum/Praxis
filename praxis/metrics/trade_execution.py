@@ -304,6 +304,46 @@ def _times(bar: _Bar, interval: int) -> tuple[int, int]:
     return bar.ts_ns, bar.ts_ns + interval * _NS
 
 
+def _number(data: dict[str, Any], key: str) -> float:
+    if not isinstance(data, dict):
+        raise ValueError(f'missing input for {key}')
+    value = data.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f'{key} must be a finite number')
+    return float(value)
+
+
+def _validate_policy(policy: dict[str, Any]) -> None:
+    product = policy['product']
+    if _number(product, 'quantity_step') <= 0 or _number(product, 'min_notional') < 0:
+        raise ValueError('invalid quantity step or minimum notional')
+    maintenance = _number(product, 'maintenance_margin_fraction')
+    if not 0 <= maintenance < _number(product, 'initial_margin_fraction') <= 1:
+        raise ValueError('invalid margin fractions')
+    for key in ('fee_bps', 'slip_bps', 'signal_change_bps', 'flat_threshold', 'execution_lag_seconds'):
+        if _number(policy, key) < 0:
+            raise ValueError(f'{key} must be nonnegative')
+    if max(policy['signal_change_bps'], policy['slip_bps']) >= _BPS or policy['flat_threshold'] >= 1:
+        raise ValueError('invalid signal or slippage threshold')
+    for key in ('notional_rate', 'max_exposure'):
+        if not 0 < _number(policy, key) <= 1:
+            raise ValueError(f'{key} must be in (0, 1]')
+    _number(policy, 'timer_phase_utc_seconds')
+    for key in ('timer_interval_seconds', 'max_holding_seconds', 'max_price_gap_seconds'):
+        if policy.get(key) is not None and _number(policy, key) <= 0:
+            raise ValueError(f'{key} must be positive')
+    columns: set[str] = set()
+    for key in _BARRIERS:
+        if policy[key] is not None and not 0 < _number(policy, key) < _BPS:
+            raise ValueError(f'invalid {key}')
+        column = policy.get(key + '_column')
+        if column is not None:
+            if (not isinstance(column, str) or not column.isidentifier()
+                    or column.startswith('__') or column in columns or policy[key] is not None):
+                raise ValueError(f'invalid barrier column for {key}')
+            columns.add(column)
+
+
 def validate_execution(
     bars: Sequence[_Bar], interval: int, contract: dict[str, Any]
 ) -> None:
@@ -317,6 +357,10 @@ def validate_execution(
         contract (dict[str, Any]): Verified trade policy and initial equity
     '''
 
+    _validate_policy(contract['policy'])
+    initial = contract['initial_conditions']
+    if _number(initial, 'equity') <= 0 or _number(initial, 'quantity') != 0:
+        raise ValueError('invalid cash-spot initial conditions')
     account = _Account(contract)
     policy = account.policy
     if (
@@ -334,8 +378,8 @@ def validate_execution(
         and round(policy['timer_interval_seconds'] * _NS) <= 0
     ):
         raise ValueError('invalid timer interval')
-    if not math.isfinite(account.initial) or account.initial <= 0:
-        raise ValueError('invalid initial equity')
+    if account.dynamic and len(account.context) != len(contract.get('signal_rows', [])):
+        raise ValueError('duplicate barrier timestamp')
     gap = policy.get('max_price_gap_seconds')
     barriers = account.dynamic or any(policy.get(k) is not None for k in _BARRIERS)
     previous = None
@@ -343,7 +387,8 @@ def validate_execution(
         start, end = _times(bar, interval)
         if start >= end or (previous is not None and previous > start):
             raise ValueError(f'invalid execution interval at ts {bar.ts_ns}')
-        if gap and max(end - start, start - (previous or start)) > gap * _NS:
+        elapsed = start - previous if previous is not None else 0
+        if gap and max(end - start, elapsed) > gap * _NS:
             raise ValueError(f'execution price gap at ts {bar.ts_ns}')
         previous = end
         if not all(math.isfinite(p) and p > 0 for p in (bar.open, bar.close)):
@@ -367,8 +412,8 @@ def validate_execution(
                 column = policy.get(key + '_column')
                 if column and (
                     column not in row
-                    or '__barrier_ready__' not in row
-                    or (row['__barrier_ready__'] and not 0 < (row[column] or 0) < _BPS)
+                    or not isinstance(row.get('__barrier_ready__'), bool)
+                    or (row['__barrier_ready__'] and not 0 < _number(row, column) < _BPS)
                 ):
                     raise ValueError(f'missing barrier data at ts {bar.ts_ns}')
 

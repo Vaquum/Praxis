@@ -401,6 +401,7 @@ def test_signed_replay(tmp_path: Path) -> None:
     )
     manifest = conduit / 'serving_manifest.json'
     manifest.write_text(json.dumps({'series': {_SERIES: {
+        'path': f'{_SERIES}/latest.arrow',
         'prediction_mode': 'target_exposure', 'trade_contract_digest': digest,
     }}}))
     published = conduit / _SERIES / 'trade_contract.json'
@@ -424,3 +425,14 @@ def test_signed_replay(tmp_path: Path) -> None:
     ]
     assert result.metrics.snapshot == pytest.approx(case['metrics'], abs=1e-12, rel=1e-12)
     assert replay_contract(tmp_path / 'run/conduit', _SERIES) == binding
+    restored = load_replay_bars(
+        arrow_dir=arrow, conduit_dir=tmp_path / 'run/conduit', series=_SERIES,
+        interval_seconds=3600, start=bars[0].settle, end=bars[-1].settle,
+    )
+    assert restored == bars
+    data.drop('target').slice(1).write_ipc(arrow / _SERIES / 'latest.arrow')
+    with pytest.raises(ValueError, match='missing execution prices'):
+        load_replay_bars(
+            arrow_dir=arrow, conduit_dir=conduit, series=_SERIES, interval_seconds=3600,
+            start=bars[0].settle, end=bars[-1].settle,
+        )
