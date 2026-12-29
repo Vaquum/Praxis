@@ -257,7 +257,464 @@
           "terminal": "mark_without_close",
           "ohlc": "adverse_gap_sl_first_interval_uncertainty"
         }
+      },
+      "metrics": {
+        "total_return": -0.0006878862501875638,
+        "ending_equity": 9993.121137498125,
+        "max_drawdown": -0.007112396115765751,
+        "net_pnl": -6.878862501875119,
+        "gross_pnl": 23.94972359999712,
+        "fees": 15.414853111323776,
+        "slippage": 15.413732990548462,
+        "funding_pnl": 0,
+        "completed_trades": 3.0,
+        "open_trades": 1.0,
+        "episode_win_rate": 0.0,
+        "avg_absolute_exposure": 0.20380359965456762
+      }
+    },
+    {
+      "contract": {
+        "rule_version": "limen-trade-v1",
+        "policy": {
+          "product": {
+            "kind": "cash_spot",
+            "instrument": "BTCUSDT",
+            "base_currency": "BTC",
+            "quote_currency": "USDT",
+            "quantity_step": 1e-05,
+            "min_notional": 10.0,
+            "initial_margin_fraction": 1.0,
+            "maintenance_margin_fraction": 0.0
+          },
+          "prediction_mode": "target_exposure",
+          "rule_version": "limen-trade-v1",
+          "fee_bps": 5.0,
+          "slip_bps": 5.0,
+          "notional_rate": 1.0,
+          "max_exposure": 1.0,
+          "signal_change_bps": 0.0,
+          "flat_threshold": 0.0,
+          "take_profit_bps": 35.0,
+          "stop_loss_bps": 15.0,
+          "max_holding_seconds": null,
+          "timer_interval_seconds": null,
+          "timer_phase_utc_seconds": 0.0,
+          "execution_lag_seconds": 0.0,
+          "max_price_gap_seconds": null,
+          "funding": null
+        },
+        "calibration": null,
+        "initial_conditions": {
+          "equity": 10000.0,
+          "quantity": 0.0,
+          "currency": "USDT"
+        },
+        "sources": [
+          {
+            "identity": "BTCUSDT",
+            "checksum": "5e6d3e67e732e9202eb94873751f4432fbc63ba2f6c859c5c5444694806d6771",
+            "start_ns": 1735689600000000000,
+            "end_ns": 1735747200000000000,
+            "precision_ns": 1,
+            "interpretation": "hourly"
+          }
+        ],
+        "signal_rows": [
+          {
+            "row_id": "1735689600000000000",
+            "available_at_ns": 1735693200000000000
+          },
+          {
+            "row_id": "1735693200000000000",
+            "available_at_ns": 1735696800000000000
+          },
+          {
+            "row_id": "1735696800000000000",
+            "available_at_ns": 1735700400000000000
+          },
+          {
+            "row_id": "1735700400000000000",
+            "available_at_ns": 1735704000000000000
+          },
+          {
+            "row_id": "1735704000000000000",
+            "available_at_ns": 1735707600000000000
+          },
+          {
+            "row_id": "1735707600000000000",
+            "available_at_ns": 1735711200000000000
+          },
+          {
+            "row_id": "1735711200000000000",
+            "available_at_ns": 1735714800000000000
+          },
+          {
+            "row_id": "1735714800000000000",
+            "available_at_ns": 1735718400000000000
+          },
+          {
+            "row_id": "1735718400000000000",
+            "available_at_ns": 1735722000000000000
+          },
+          {
+            "row_id": "1735722000000000000",
+            "available_at_ns": 1735725600000000000
+          },
+          {
+            "row_id": "1735725600000000000",
+            "available_at_ns": 1735729200000000000
+          },
+          {
+            "row_id": "1735729200000000000",
+            "available_at_ns": 1735732800000000000
+          },
+          {
+            "row_id": "1735732800000000000",
+            "available_at_ns": 1735736400000000000
+          },
+          {
+            "row_id": "1735736400000000000",
+            "available_at_ns": 1735740000000000000
+          },
+          {
+            "row_id": "1735740000000000000",
+            "available_at_ns": 1735743600000000000
+          },
+          {
+            "row_id": "1735743600000000000",
+            "available_at_ns": 1735747200000000000
+          }
+        ],
+        "partition": [
+          1735689600000000000,
+          1735747200000000000
+        ],
+        "rules": {
+          "sizing": "signal_change_post_cost_equity",
+          "rounding": "toward_zero",
+          "event_order": "funding_barrier_sl_first_timeout_signal_exit_resize",
+          "timer_origin": "utc_epoch",
+          "forced_exit_reentry": "explicit_flat",
+          "episode_origin": "first_fill_until_full_closure",
+          "terminal": "mark_without_close",
+          "ohlc": "adverse_gap_sl_first_interval_uncertainty"
+        }
+      },
+      "metrics": {
+        "total_return": -0.0004435700669448428,
+        "ending_equity": 9995.564299330552,
+        "max_drawdown": -0.002639256832672965,
+        "net_pnl": -4.435700669448124,
+        "gross_pnl": 28.234551258771788,
+        "fees": 16.335122434791572,
+        "slippage": 16.33512949342834,
+        "funding_pnl": 0,
+        "completed_trades": 4.0,
+        "open_trades": 0.0,
+        "episode_win_rate": 0.5,
+        "avg_absolute_exposure": 0.10206384161745395
+      }
+    },
+    {
+      "contract": {
+        "rule_version": "limen-trade-v1",
+        "policy": {
+          "product": {
+            "kind": "cash_spot",
+            "instrument": "BTCUSDT",
+            "base_currency": "BTC",
+            "quote_currency": "USDT",
+            "quantity_step": 1e-05,
+            "min_notional": 10.0,
+            "initial_margin_fraction": 1.0,
+            "maintenance_margin_fraction": 0.0
+          },
+          "prediction_mode": "target_exposure",
+          "rule_version": "limen-trade-v1",
+          "fee_bps": 5.0,
+          "slip_bps": 5.0,
+          "notional_rate": 1.0,
+          "max_exposure": 1.0,
+          "signal_change_bps": 0.0,
+          "flat_threshold": 0.0,
+          "take_profit_bps": null,
+          "stop_loss_bps": null,
+          "max_holding_seconds": 1800.0,
+          "timer_interval_seconds": 120.0,
+          "timer_phase_utc_seconds": 0.0,
+          "execution_lag_seconds": 0.0,
+          "max_price_gap_seconds": null,
+          "funding": null
+        },
+        "calibration": null,
+        "initial_conditions": {
+          "equity": 10000.0,
+          "quantity": 0.0,
+          "currency": "USDT"
+        },
+        "sources": [
+          {
+            "identity": "BTCUSDT",
+            "checksum": "5e6d3e67e732e9202eb94873751f4432fbc63ba2f6c859c5c5444694806d6771",
+            "start_ns": 1735689600000000000,
+            "end_ns": 1735747200000000000,
+            "precision_ns": 1,
+            "interpretation": "hourly"
+          }
+        ],
+        "signal_rows": [
+          {
+            "row_id": "1735689600000000000",
+            "available_at_ns": 1735693200000000000
+          },
+          {
+            "row_id": "1735693200000000000",
+            "available_at_ns": 1735696800000000000
+          },
+          {
+            "row_id": "1735696800000000000",
+            "available_at_ns": 1735700400000000000
+          },
+          {
+            "row_id": "1735700400000000000",
+            "available_at_ns": 1735704000000000000
+          },
+          {
+            "row_id": "1735704000000000000",
+            "available_at_ns": 1735707600000000000
+          },
+          {
+            "row_id": "1735707600000000000",
+            "available_at_ns": 1735711200000000000
+          },
+          {
+            "row_id": "1735711200000000000",
+            "available_at_ns": 1735714800000000000
+          },
+          {
+            "row_id": "1735714800000000000",
+            "available_at_ns": 1735718400000000000
+          },
+          {
+            "row_id": "1735718400000000000",
+            "available_at_ns": 1735722000000000000
+          },
+          {
+            "row_id": "1735722000000000000",
+            "available_at_ns": 1735725600000000000
+          },
+          {
+            "row_id": "1735725600000000000",
+            "available_at_ns": 1735729200000000000
+          },
+          {
+            "row_id": "1735729200000000000",
+            "available_at_ns": 1735732800000000000
+          },
+          {
+            "row_id": "1735732800000000000",
+            "available_at_ns": 1735736400000000000
+          },
+          {
+            "row_id": "1735736400000000000",
+            "available_at_ns": 1735740000000000000
+          },
+          {
+            "row_id": "1735740000000000000",
+            "available_at_ns": 1735743600000000000
+          },
+          {
+            "row_id": "1735743600000000000",
+            "available_at_ns": 1735747200000000000
+          }
+        ],
+        "partition": [
+          1735689600000000000,
+          1735747200000000000
+        ],
+        "rules": {
+          "sizing": "signal_change_post_cost_equity",
+          "rounding": "toward_zero",
+          "event_order": "funding_barrier_sl_first_timeout_signal_exit_resize",
+          "timer_origin": "utc_epoch",
+          "forced_exit_reentry": "explicit_flat",
+          "episode_origin": "first_fill_until_full_closure",
+          "terminal": "mark_without_close",
+          "ohlc": "adverse_gap_sl_first_interval_uncertainty"
+        }
+      },
+      "metrics": {
+        "total_return": 0.001511728093134046,
+        "ending_equity": 10015.117280931341,
+        "max_drawdown": -0.0029631236251390636,
+        "net_pnl": 15.117280931341156,
+        "gross_pnl": 47.85215230000144,
+        "fees": 16.367429702811926,
+        "slippage": 16.36744166584836,
+        "funding_pnl": 0,
+        "completed_trades": 4.0,
+        "open_trades": 0.0,
+        "episode_win_rate": 0.5,
+        "avg_absolute_exposure": 0.1020634116304258
+      }
+    },
+    {
+      "contract": {
+        "rule_version": "limen-trade-v1",
+        "policy": {
+          "product": {
+            "kind": "cash_spot",
+            "instrument": "BTCUSDT",
+            "base_currency": "BTC",
+            "quote_currency": "USDT",
+            "quantity_step": 1e-05,
+            "min_notional": 10.0,
+            "initial_margin_fraction": 1.0,
+            "maintenance_margin_fraction": 0.0
+          },
+          "prediction_mode": "target_exposure",
+          "rule_version": "limen-trade-v1",
+          "fee_bps": 5.0,
+          "slip_bps": 5.0,
+          "notional_rate": 1.0,
+          "max_exposure": 1.0,
+          "signal_change_bps": 300.0,
+          "flat_threshold": 0.0,
+          "take_profit_bps": null,
+          "stop_loss_bps": null,
+          "max_holding_seconds": null,
+          "timer_interval_seconds": null,
+          "timer_phase_utc_seconds": 0.0,
+          "execution_lag_seconds": 10.0,
+          "max_price_gap_seconds": null,
+          "funding": null
+        },
+        "calibration": null,
+        "initial_conditions": {
+          "equity": 10000.0,
+          "quantity": 0.0,
+          "currency": "USDT"
+        },
+        "sources": [
+          {
+            "identity": "BTCUSDT",
+            "checksum": "5e6d3e67e732e9202eb94873751f4432fbc63ba2f6c859c5c5444694806d6771",
+            "start_ns": 1735689600000000000,
+            "end_ns": 1735747200000000000,
+            "precision_ns": 1,
+            "interpretation": "hourly"
+          }
+        ],
+        "signal_rows": [
+          {
+            "row_id": "1735689600000000000",
+            "available_at_ns": 1735693200000000000
+          },
+          {
+            "row_id": "1735693200000000000",
+            "available_at_ns": 1735696800000000000
+          },
+          {
+            "row_id": "1735696800000000000",
+            "available_at_ns": 1735700400000000000
+          },
+          {
+            "row_id": "1735700400000000000",
+            "available_at_ns": 1735704000000000000
+          },
+          {
+            "row_id": "1735704000000000000",
+            "available_at_ns": 1735707600000000000
+          },
+          {
+            "row_id": "1735707600000000000",
+            "available_at_ns": 1735711200000000000
+          },
+          {
+            "row_id": "1735711200000000000",
+            "available_at_ns": 1735714800000000000
+          },
+          {
+            "row_id": "1735714800000000000",
+            "available_at_ns": 1735718400000000000
+          },
+          {
+            "row_id": "1735718400000000000",
+            "available_at_ns": 1735722000000000000
+          },
+          {
+            "row_id": "1735722000000000000",
+            "available_at_ns": 1735725600000000000
+          },
+          {
+            "row_id": "1735725600000000000",
+            "available_at_ns": 1735729200000000000
+          },
+          {
+            "row_id": "1735729200000000000",
+            "available_at_ns": 1735732800000000000
+          },
+          {
+            "row_id": "1735732800000000000",
+            "available_at_ns": 1735736400000000000
+          },
+          {
+            "row_id": "1735736400000000000",
+            "available_at_ns": 1735740000000000000
+          },
+          {
+            "row_id": "1735740000000000000",
+            "available_at_ns": 1735743600000000000
+          },
+          {
+            "row_id": "1735743600000000000",
+            "available_at_ns": 1735747200000000000
+          }
+        ],
+        "partition": [
+          1735689600000000000,
+          1735747200000000000
+        ],
+        "rules": {
+          "sizing": "signal_change_post_cost_equity",
+          "rounding": "toward_zero",
+          "event_order": "funding_barrier_sl_first_timeout_signal_exit_resize",
+          "timer_origin": "utc_epoch",
+          "forced_exit_reentry": "explicit_flat",
+          "episode_origin": "first_fill_until_full_closure",
+          "terminal": "mark_without_close",
+          "ohlc": "adverse_gap_sl_first_interval_uncertainty"
+        }
+      },
+      "metrics": {
+        "total_return": -0.005183122485787672,
+        "ending_equity": 9948.168775142123,
+        "max_drawdown": -0.005183122485787672,
+        "net_pnl": -51.831224857876805,
+        "gross_pnl": -42.42030540000116,
+        "fees": 4.705465031476351,
+        "slippage": 4.705454426399291,
+        "funding_pnl": 0,
+        "completed_trades": 1.0,
+        "open_trades": 0.0,
+        "episode_win_rate": 0.0,
+        "avg_absolute_exposure": 0.11794790957526323
       }
     }
-  ]
+  ],
+  "window_metrics": {
+    "total_return": -0.0025454109364333455,
+    "ending_equity": 9974.545890635667,
+    "max_drawdown": -0.0025454109364333455,
+    "net_pnl": -25.454109364332908,
+    "gross_pnl": -10.659731400000744,
+    "fees": 7.397190314632851,
+    "slippage": 7.397187649699312,
+    "funding_pnl": 0,
+    "completed_trades": 2.0,
+    "open_trades": 0.0,
+    "episode_win_rate": 0.0,
+    "avg_absolute_exposure": 0.07411764235990681
+  }
 }
