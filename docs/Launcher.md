@@ -130,6 +130,8 @@ The method returns `None` — which aborts the MTM tick and yields no fallback p
 
 Replay reads the selected series from `serving_manifest.json`. An absent manifest permits legacy binary files. When present, the manifest must list the series and point to its `latest.arrow` or replay-generated `predictions.arrow`. Replay supports manifest version 1. A binary fraction fails admission with its bar timestamp. Signed replay verifies the contract digest, publishes the contract before Nexus startup, and preserves fractional predictions. Cash-spot targets must be between zero and one.
 
+Signed replay keeps price observations even when a signal is missing or unusable. Open trades can hit a stop or take-profit on those bars. Only usable signals reach the strategy. The API checks the full execution path before launching the run.
+
 The signed report uses the requested bars and the contract's policy and initial equity. It marks open inventory at the last price. Price barriers require recorded highs and lows. Dynamic barriers also require the original readiness and distances at each signal time. Replay rejects missing evidence. The report describes Limen's execution on those inputs. Actual strategy fills remain in the separate portfolio metrics.
 
 ## Healthz

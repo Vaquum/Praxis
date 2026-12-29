@@ -31,6 +31,7 @@ class ReplayBar:
             producer published no prediction.
         probability: Model probability carried on the signal; None when
             the producer published no probability.
+        has_signal: Whether a usable prediction row exists at this price bar.
         high: Recorded high for intrabar barriers.
         low: Recorded low for intrabar barriers.
         start_ts_ns: The bar's open `ts` for dollar bars (whose `ts_ns`
@@ -48,6 +49,7 @@ class ReplayBar:
     start_ts_ns: int | None = None
     high: float | None = None
     low: float | None = None
+    has_signal: bool = True
 
 
 @dataclass(frozen=True)

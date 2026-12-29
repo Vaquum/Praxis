@@ -89,10 +89,10 @@ def _bars_error(bars: tuple[ReplayBar, ...], max_bars: int) -> str | None:
         The refusal message for an empty range, a bar with no prediction or a range over the limit, else None
     '''
 
-    if not bars:
+    if not any(bar.has_signal for bar in bars):
         return 'no usable bars in the requested range'
 
-    missing = next((bar for bar in bars if bar.prediction is None), None)
+    missing = next((bar for bar in bars if bar.has_signal and bar.prediction is None), None)
 
     if missing is not None:
         return (
@@ -156,14 +156,9 @@ def build_replay_app(
             return web.json_response({'error': 'body must be a JSON object'}, status=400)
 
         try:
-            scenario = _scenario_from_request(payload, arrow_dir, conduit_dir)
+            scenario = _scenario_from_request(payload, arrow_dir, conduit_dir, max_bars)
         except (KeyError, ValueError, TypeError, InvalidOperation) as exc:
             return web.json_response({'error': str(exc)}, status=400)
-
-        bars_error = _bars_error(scenario.bars, max_bars)
-
-        if bars_error is not None:
-            return web.json_response({'error': bars_error}, status=400)
 
         run_id = uuid.uuid4().hex
 
@@ -211,6 +206,7 @@ def _scenario_from_request(
     payload: dict[str, Any],
     arrow_dir: Path,
     conduit_dir: Path,
+    max_bars: int = _DEFAULT_MAX_BARS,
 ) -> ReplayScenario:
     '''Build a ReplayScenario from a request payload and the mounts.'''
 
@@ -239,6 +235,9 @@ def _scenario_from_request(
         end=end,
     )
 
+    error = _bars_error(bars, max_bars)
+    if error:
+        raise ValueError(error)
     if binding.mode == 'target_exposure':
         validate_execution(bars, interval_seconds, binding.contract or {})
 

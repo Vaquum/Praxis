@@ -6,7 +6,7 @@ wiring (`StartupSequencer`, validator pipeline, `ExecutionManager`,
 `OutcomeProcessor`) built but with its realtime loops left unstarted.
 It then walks the scenario's settle-ordered bars, and for each one
 materializes the Conduit/OHLCV frames, sets the fill price, advances the
-clock, runs `PredictLoop.tick_once`, and settles the bar's commands and
+clock, runs `PredictLoop.tick_once` for usable signal rows, and settles the bar's commands and
 outcomes deterministically (`ExecutionManager.quiesce` +
 `OutcomeLoop.tick_once`) before moving on. Results are read back from the
 spine.
@@ -221,7 +221,7 @@ def _drive(
     trading: Trading,
     loop: asyncio.AbstractEventLoop,
 ) -> None:
-    '''Walk the scenario's bars, dispatching each through PredictLoop.'''
+    '''Walk the scenario's bars, dispatching only signal rows through PredictLoop.'''
 
     ohlcv_rows: list[tuple[int, float, float]] = []
     prediction_rows: list[tuple[int, int | float | None, float | None]] = []
@@ -230,7 +230,8 @@ def _drive(
 
     for bar in scenario.bars:
         ohlcv_rows.append((bar.ts_ns, bar.open, bar.close))
-        prediction_rows.append((bar.ts_ns, bar.prediction, bar.probability))
+        if bar.has_signal:
+            prediction_rows.append((bar.ts_ns, bar.prediction, bar.probability))
 
         if bar.start_ts_ns is not None:
             dollar_open_ts.append(bar.start_ts_ns)
@@ -248,8 +249,9 @@ def _drive(
         adapter.set_price(Decimal(str(bar.close)))
         clock.advance_to(bar.settle)
 
-        for binding in bindings:
-            runtime.predict_loop.tick_once(binding)
+        if bar.has_signal:
+            for binding in bindings:
+                runtime.predict_loop.tick_once(binding)
 
         _settle(trading, runtime, scenario.account_id, loop)
 

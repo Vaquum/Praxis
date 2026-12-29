@@ -716,5 +716,19 @@
     "open_trades": 0.0,
     "episode_win_rate": 0.0,
     "avg_absolute_exposure": 0.07411764235990681
+  },
+  "without_signal_4": {
+    "total_return": -0.0004435700669448428,
+    "ending_equity": 9995.564299330552,
+    "max_drawdown": -0.002639256832672965,
+    "net_pnl": -4.435700669448124,
+    "gross_pnl": 28.234551258771788,
+    "fees": 16.335122434791572,
+    "slippage": 16.33512949342834,
+    "funding_pnl": 0,
+    "completed_trades": 4.0,
+    "open_trades": 0.0,
+    "episode_win_rate": 0.5,
+    "avg_absolute_exposure": 0.10886809772528422
   }
 }

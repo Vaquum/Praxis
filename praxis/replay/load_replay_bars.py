@@ -5,8 +5,8 @@ projection frames Praxis already mounts read-only: the Conduit prediction
 frame (the manifest path or legacy `<series>/latest.arrow`, containing
 `ts, prediction, probability, reason_code`) and the control-plane OHLCV
 frame (`<arrow>/<series>/latest.arrow`, `ts, open, close`, plus `start_ts`
-for dollar series). The two are joined on the shared `ts`, usable rows are
-kept, and each surviving row becomes a `ReplayBar`.
+for dollar series). The two are joined on the shared `ts`, signed replay keeps price-only
+observations, and each surviving row becomes a `ReplayBar`.
 
 Family is read from the OHLCV frame: a `start_ts` column means the series
 is dollar (its `ts` is the settle and `start_ts` the open), otherwise it
@@ -79,8 +79,8 @@ def load_replay_bars(
         ohlcv_columns.append(_DOLLAR_OPEN_COLUMN)
 
     usable = predictions.filter(pl.col('reason_code') == _USABLE_REASON_CODE)
-    how: Literal['left', 'inner'] = 'left' if binding.mode == 'target_exposure' else 'inner'
-    joined = usable.join(ohlcv.select(ohlcv_columns), on='ts', how=how).sort('ts')
+    how: Literal['full', 'inner'] = 'full' if binding.mode == 'target_exposure' else 'inner'
+    joined = usable.join(ohlcv.select(ohlcv_columns), on='ts', how=how, coalesce=True).sort('ts')
 
     interval_ns = interval_seconds * _NS_PER_SECOND
     start_ns = int(start.timestamp() * _NS_PER_SECOND)
@@ -109,6 +109,7 @@ def load_replay_bars(
                 open=float(row['open']),
                 close=float(row['close']),
                 prediction=binding.prediction(row['prediction'], ts_ns),
+                has_signal=row['reason_code'] == _USABLE_REASON_CODE,
                 high=row.get('high'),
                 low=row.get('low'),
                 probability=None if row['probability'] is None else float(row['probability']),

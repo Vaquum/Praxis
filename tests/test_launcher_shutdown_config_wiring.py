@@ -120,6 +120,7 @@ def test_run_nexus_instance_passes_config_into_shutdown_sequencer(
         ):
             launcher._run_nexus_instance(inst, outcome_queue)
 
+        assert captured['strategy_params'] is runtime.sequencer.strategy_params
         assert 'config' in captured
         assert captured['config'] is runtime.nexus_config
         runtime.health_loop.stop.assert_called_once()

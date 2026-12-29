@@ -344,7 +344,7 @@ def _validate_policy(policy: dict[str, Any]) -> None:
             columns.add(column)
 
 
-def validate_execution(
+def _validate_evidence(
     bars: Sequence[_Bar], interval: int, contract: dict[str, Any]
 ) -> None:
 
@@ -406,7 +406,7 @@ def validate_execution(
             )
         ):
             raise ValueError(f'missing or invalid barrier OHLC at ts {bar.ts_ns}')
-        if account.dynamic:
+        if account.dynamic and bar.has_signal:
             row = account.context.get(end, {})
             for key in _BARRIERS:
                 column = policy.get(key + '_column')
@@ -416,6 +416,22 @@ def validate_execution(
                     or (row['__barrier_ready__'] and not 0 < _number(row, column) < _BPS)
                 ):
                     raise ValueError(f'missing barrier data at ts {bar.ts_ns}')
+
+
+def validate_execution(
+    bars: Sequence[_Bar], interval: int, contract: dict[str, Any]
+) -> None:
+
+    '''
+    Check order and fill constraints before starting a replay.
+
+    Args:
+        bars (Sequence[_Bar]): Observations in the requested window
+        interval (int): Time bar width in seconds
+        contract (dict[str, Any]): Verified trade policy and initial equity
+    '''
+
+    trade_execution(bars, interval, contract)
 
 
 def trade_execution(
@@ -434,7 +450,7 @@ def trade_execution(
         dict[str, float | None]: Ledger metrics for the requested window
     '''
 
-    validate_execution(bars, interval, contract)
+    _validate_evidence(bars, interval, contract)
     account = _Account(contract)
     period = round((account.policy['timer_interval_seconds'] or 0) * _NS)
     phase = round(account.policy['timer_phase_utc_seconds'] * _NS)
@@ -453,11 +469,11 @@ def trade_execution(
         if adjacent and following is not None:
             account.barrier(following, end, opening=True)
             price = following.open
-        _timeout(account, end, period, phase, signal=True)
-        if bar.prediction is not None:
+        _timeout(account, end, period, phase, signal=bar.has_signal)
+        if bar.has_signal and bar.prediction is not None:
             account.order(bar.prediction, end)
         account.fill(price, end)
-        account.record(price, sample=True)
+        account.record(price, sample=bar.has_signal)
         previous = end
     return account.metrics()
 

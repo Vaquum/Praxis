@@ -4007,6 +4007,7 @@ class Launcher:
             runtime.unknown_submission_monitor.stop()
 
             shutdown = ShutdownSequencer(
+                strategy_params=runtime.sequencer.strategy_params,
                 runner=runtime.runner,
                 manifest=runtime.manifest,
                 state_store=runtime.state_store,
