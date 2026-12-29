@@ -350,3 +350,18 @@ async def test_null_prediction_rejected_before_the_run(tmp_path: Path) -> None:
     assert post.status == 400
     assert body['error'].startswith(f'bar at ts {1900 * _NS} has no prediction')
     assert not (tmp_path / 'runs').exists()
+
+
+@pytest.mark.asyncio
+async def test_fractional_binary_rejected_before_launch(tmp_path: Path) -> None:
+    arrow, conduit = _write_frames(tmp_path)
+    path = conduit / 'time_15m/latest.arrow'
+    frame = pl.read_ipc(path, memory_map=False)
+    frame.with_columns(pl.col('probability').alias('prediction')).write_ipc(path)
+    app = build_replay_app(arrow_dir=arrow, conduit_dir=conduit, work_root=tmp_path / 'runs')
+    async with TestClient(TestServer(app)) as client:
+        response = await client.post('/replay', json=_payload())
+        body = await response.json()
+    assert response.status == 400
+    assert str(1000 * _NS) in body['error']
+    assert not (tmp_path / 'runs').exists()

@@ -40,7 +40,7 @@ class ReplayBar:
     settle: datetime
     open: float
     close: float
-    prediction: int | None
+    prediction: int | float | None
     probability: float | None
     start_ts_ns: int | None = None
 

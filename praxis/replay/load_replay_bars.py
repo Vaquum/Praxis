@@ -84,6 +84,9 @@ def load_replay_bars(
         if settle_ns < start_ns or settle_ns > end_ns:
             continue
 
+        if row['prediction'] not in (None, 0, 1):
+            raise ValueError(f"non-binary prediction {row['prediction']!r} at ts {ts_ns}")
+
         settle_seconds, settle_nanos = divmod(settle_ns, _NS_PER_SECOND)
 
         bars.append(
