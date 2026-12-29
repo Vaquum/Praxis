@@ -1,0 +1,263 @@
+{
+  "bars": [
+    {
+      "start_ns": 1735689600000000000,
+      "open": 93488.83,
+      "high": 93756.0,
+      "low": 93375.38,
+      "close": 93576.0,
+      "target": 0.4728971229569676
+    },
+    {
+      "start_ns": 1735693200000000000,
+      "open": 93576.0,
+      "high": 94509.42,
+      "low": 93489.03,
+      "close": 94401.14,
+      "target": 0.4430043594486225
+    },
+    {
+      "start_ns": 1735696800000000000,
+      "open": 94401.13,
+      "high": 94408.72,
+      "low": 93578.77,
+      "close": 93607.74,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735700400000000000,
+      "open": 93607.74,
+      "high": 94105.12,
+      "low": 93594.56,
+      "close": 94098.91,
+      "target": 0.33032828005012627
+    },
+    {
+      "start_ns": 1735704000000000000,
+      "open": 94098.9,
+      "high": 94098.91,
+      "low": 93728.22,
+      "close": 93838.04,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735707600000000000,
+      "open": 93838.04,
+      "high": 93838.04,
+      "low": 93500.0,
+      "close": 93553.91,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735711200000000000,
+      "open": 93553.91,
+      "high": 93937.19,
+      "low": 93547.4,
+      "close": 93792.02,
+      "target": 0.41094495920726404
+    },
+    {
+      "start_ns": 1735714800000000000,
+      "open": 93792.02,
+      "high": 93792.02,
+      "low": 93568.38,
+      "close": 93757.58,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735718400000000000,
+      "open": 93757.57,
+      "high": 93800.0,
+      "low": 93664.08,
+      "close": 93684.1,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735722000000000000,
+      "open": 93684.11,
+      "high": 93756.02,
+      "low": 93304.0,
+      "close": 93428.46,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735725600000000000,
+      "open": 93428.47,
+      "high": 93486.29,
+      "low": 92888.0,
+      "close": 93413.06,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735729200000000000,
+      "open": 93413.07,
+      "high": 93536.75,
+      "low": 93284.0,
+      "close": 93326.23,
+      "target": 0.0
+    },
+    {
+      "start_ns": 1735732800000000000,
+      "open": 93326.24,
+      "high": 93705.08,
+      "low": 93200.0,
+      "close": 93444.64,
+      "target": 0.41901730452276753
+    },
+    {
+      "start_ns": 1735736400000000000,
+      "open": 93444.65,
+      "high": 93972.0,
+      "low": 93407.07,
+      "close": 93820.76,
+      "target": 0.31438710885555765
+    },
+    {
+      "start_ns": 1735740000000000000,
+      "open": 93820.75,
+      "high": 94058.79,
+      "low": 93600.28,
+      "close": 94031.76,
+      "target": 0.419902030142036
+    },
+    {
+      "start_ns": 1735743600000000000,
+      "open": 94031.77,
+      "high": 94450.85,
+      "low": 93671.48,
+      "close": 94175.89,
+      "target": 0.4508208375831386
+    }
+  ],
+  "cases": [
+    {
+      "contract": {
+        "rule_version": "limen-trade-v1",
+        "policy": {
+          "product": {
+            "kind": "cash_spot",
+            "instrument": "BTCUSDT",
+            "base_currency": "BTC",
+            "quote_currency": "USDT",
+            "quantity_step": 1e-05,
+            "min_notional": 10.0,
+            "initial_margin_fraction": 1.0,
+            "maintenance_margin_fraction": 0.0
+          },
+          "prediction_mode": "target_exposure",
+          "rule_version": "limen-trade-v1",
+          "fee_bps": 5.0,
+          "slip_bps": 5.0,
+          "notional_rate": 1.0,
+          "max_exposure": 1.0,
+          "signal_change_bps": 0.0,
+          "flat_threshold": 0.0,
+          "take_profit_bps": null,
+          "stop_loss_bps": null,
+          "max_holding_seconds": null,
+          "timer_interval_seconds": null,
+          "timer_phase_utc_seconds": 0.0,
+          "execution_lag_seconds": 0.0,
+          "max_price_gap_seconds": null,
+          "funding": null
+        },
+        "calibration": null,
+        "initial_conditions": {
+          "equity": 10000.0,
+          "quantity": 0.0,
+          "currency": "USDT"
+        },
+        "sources": [
+          {
+            "identity": "BTCUSDT",
+            "checksum": "5e6d3e67e732e9202eb94873751f4432fbc63ba2f6c859c5c5444694806d6771",
+            "start_ns": 1735689600000000000,
+            "end_ns": 1735747200000000000,
+            "precision_ns": 1,
+            "interpretation": "hourly"
+          }
+        ],
+        "signal_rows": [
+          {
+            "row_id": "1735689600000000000",
+            "available_at_ns": 1735693200000000000
+          },
+          {
+            "row_id": "1735693200000000000",
+            "available_at_ns": 1735696800000000000
+          },
+          {
+            "row_id": "1735696800000000000",
+            "available_at_ns": 1735700400000000000
+          },
+          {
+            "row_id": "1735700400000000000",
+            "available_at_ns": 1735704000000000000
+          },
+          {
+            "row_id": "1735704000000000000",
+            "available_at_ns": 1735707600000000000
+          },
+          {
+            "row_id": "1735707600000000000",
+            "available_at_ns": 1735711200000000000
+          },
+          {
+            "row_id": "1735711200000000000",
+            "available_at_ns": 1735714800000000000
+          },
+          {
+            "row_id": "1735714800000000000",
+            "available_at_ns": 1735718400000000000
+          },
+          {
+            "row_id": "1735718400000000000",
+            "available_at_ns": 1735722000000000000
+          },
+          {
+            "row_id": "1735722000000000000",
+            "available_at_ns": 1735725600000000000
+          },
+          {
+            "row_id": "1735725600000000000",
+            "available_at_ns": 1735729200000000000
+          },
+          {
+            "row_id": "1735729200000000000",
+            "available_at_ns": 1735732800000000000
+          },
+          {
+            "row_id": "1735732800000000000",
+            "available_at_ns": 1735736400000000000
+          },
+          {
+            "row_id": "1735736400000000000",
+            "available_at_ns": 1735740000000000000
+          },
+          {
+            "row_id": "1735740000000000000",
+            "available_at_ns": 1735743600000000000
+          },
+          {
+            "row_id": "1735743600000000000",
+            "available_at_ns": 1735747200000000000
+          }
+        ],
+        "partition": [
+          1735689600000000000,
+          1735747200000000000
+        ],
+        "rules": {
+          "sizing": "signal_change_post_cost_equity",
+          "rounding": "toward_zero",
+          "event_order": "funding_barrier_sl_first_timeout_signal_exit_resize",
+          "timer_origin": "utc_epoch",
+          "forced_exit_reentry": "explicit_flat",
+          "episode_origin": "first_fill_until_full_closure",
+          "terminal": "mark_without_close",
+          "ohlc": "adverse_gap_sl_first_interval_uncertainty"
+        }
+      }
+    }
+  ]
+}

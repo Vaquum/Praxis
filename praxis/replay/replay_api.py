@@ -30,6 +30,7 @@ from aiohttp import web
 
 from praxis.infrastructure.venue_adapter import SymbolFilters
 from praxis.replay.load_replay_bars import load_replay_bars
+from praxis.replay.replay_contract import replay_contract
 from praxis.replay.replay_scenario import ReplayBar, ReplayScenario
 from praxis.replay.metrics_serialization import metrics_to_json, trade_to_json
 from praxis.replay.run_replay import ReplayResult, run_replay
@@ -226,7 +227,9 @@ def _scenario_from_request(
         msg = f'start must not be after end: {start} > {end}'
         raise ValueError(msg)
 
+    binding = replay_contract(conduit_dir, series)
     bars = load_replay_bars(
+        binding=binding,
         arrow_dir=arrow_dir,
         conduit_dir=conduit_dir,
         series=series,
@@ -244,6 +247,7 @@ def _scenario_from_request(
         filters=_filters_from_request(str(payload['symbol']), payload['filters']),
         strategy_source=str(payload['strategy_source']),
         bars=bars,
+        binding=binding,
     )
 
 

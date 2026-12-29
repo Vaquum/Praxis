@@ -21,6 +21,7 @@ from pathlib import Path
 
 import polars as pl
 
+from praxis.replay.replay_contract import ReplayContract, replay_contract
 from praxis.replay.replay_scenario import ReplayBar
 
 __all__ = ['load_replay_bars']
@@ -39,6 +40,7 @@ def load_replay_bars(
     interval_seconds: int,
     start: datetime,
     end: datetime,
+    binding: ReplayContract | None = None,
 ) -> tuple[ReplayBar, ...]:
     '''Build settle-ordered ReplayBars for a series over `[start, end]`.
 
@@ -49,6 +51,7 @@ def load_replay_bars(
         interval_seconds: Bar width for time series; ignored for dollar
             series, whose `ts` already carries the settle.
         start: Inclusive lower bound on a bar's settle (timezone-aware).
+        binding: Verified series metadata when already loaded by the API.
         end: Inclusive upper bound on a bar's settle (timezone-aware).
 
     Returns:
@@ -59,12 +62,15 @@ def load_replay_bars(
         msg = 'start and end must be timezone-aware'
         raise ValueError(msg)
 
+    binding = binding or replay_contract(conduit_dir, series)
     ohlcv = pl.read_ipc(arrow_dir / series / _LATEST_ARROW, memory_map=True)
     predictions = pl.read_ipc(conduit_dir / series / _LATEST_ARROW, memory_map=True)
 
     is_dollar = _DOLLAR_OPEN_COLUMN in ohlcv.columns
     ohlcv_columns = ['ts', 'open', 'close']
 
+    if binding.mode == 'target_exposure':
+        ohlcv_columns.extend(key for key in ('high', 'low') if key in ohlcv.columns)
     if is_dollar:
         ohlcv_columns.append(_DOLLAR_OPEN_COLUMN)
 
@@ -84,9 +90,6 @@ def load_replay_bars(
         if settle_ns < start_ns or settle_ns > end_ns:
             continue
 
-        if row['prediction'] not in (None, 0, 1):
-            raise ValueError(f"non-binary prediction {row['prediction']!r} at ts {ts_ns}")
-
         settle_seconds, settle_nanos = divmod(settle_ns, _NS_PER_SECOND)
 
         bars.append(
@@ -98,7 +101,9 @@ def load_replay_bars(
                 ),
                 open=float(row['open']),
                 close=float(row['close']),
-                prediction=None if row['prediction'] is None else int(row['prediction']),
+                prediction=binding.prediction(row['prediction'], ts_ns),
+                high=row.get('high'),
+                low=row.get('low'),
                 probability=None if row['probability'] is None else float(row['probability']),
                 start_ts_ns=int(row[_DOLLAR_OPEN_COLUMN]) if is_dollar else None,
             ),
