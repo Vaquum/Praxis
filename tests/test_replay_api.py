@@ -350,3 +350,65 @@ async def test_null_prediction_rejected_before_the_run(tmp_path: Path) -> None:
     assert post.status == 400
     assert body['error'].startswith(f'bar at ts {1900 * _NS} has no prediction')
     assert not (tmp_path / 'runs').exists()
+
+
+@pytest.mark.asyncio
+async def test_fractional_binary_rejected_before_launch(tmp_path: Path) -> None:
+    arrow, conduit = _write_frames(tmp_path)
+    path = conduit / 'time_15m/latest.arrow'
+    frame = pl.read_ipc(path, memory_map=False)
+    frame.with_columns(pl.col('probability').alias('prediction')).write_ipc(path)
+    app = build_replay_app(arrow_dir=arrow, conduit_dir=conduit, work_root=tmp_path / 'runs')
+    async with TestClient(TestServer(app)) as client:
+        response = await client.post('/replay', json=_payload())
+        body = await response.json()
+    assert response.status == 400
+    assert str(1000 * _NS) in body['error']
+    assert not (tmp_path / 'runs').exists()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['exposure', 'barrier'])
+async def test_signed_order_refused_before_launch(tmp_path: Path, failure: str) -> None:
+    import json
+
+    from nexus.strategy.trade_contract import contract_digest
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures/cash_spot_golden.json').read_bytes())
+    contract = fixture['cases'][1]['contract']
+    policy = contract['policy']
+    if failure == 'exposure':
+        policy['max_exposure'] = 0.4
+        expected = 'target exceeds maximum exposure'
+    else:
+        policy['stop_loss_bps'] = None
+        policy['stop_loss_bps_column'] = 'distance'
+        for index, row in enumerate(contract['signal_rows']):
+            row.update(__barrier_ready__=index > 0, distance=15.0 if index else None)
+        expected = 'missing ready barrier data'
+    series = 'time_1h'
+    arrow = tmp_path / 'arrow'
+    conduit = tmp_path / 'conduit'
+    (arrow / series).mkdir(parents=True)
+    (conduit / series).mkdir(parents=True)
+    frame = pl.DataFrame(fixture['bars']).rename({'start_ns': 'ts'})
+    frame.drop('target').write_ipc(arrow / series / 'latest.arrow')
+    frame.select(
+        'ts', pl.col('target').alias('prediction'),
+        pl.lit(None, dtype=pl.Float64).alias('probability'),
+        pl.lit(0, dtype=pl.Int8).alias('reason_code'),
+    ).write_ipc(conduit / series / 'latest.arrow')
+    entry = {
+        'path': f'{series}/latest.arrow', 'prediction_mode': 'target_exposure',
+        'trade_contract_digest': contract_digest(contract),
+    }
+    (conduit / series / 'trade_contract.json').write_text(json.dumps(contract))
+    (conduit / 'serving_manifest.json').write_text(json.dumps({'version': 1, 'series': {series: entry}}))
+    app = build_replay_app(arrow_dir=arrow, conduit_dir=conduit, work_root=tmp_path / 'runs')
+    payload = {**_payload(), 'series': series, 'interval_seconds': 3600}
+    async with TestClient(TestServer(app)) as client:
+        response = await client.post('/replay', json=payload)
+        body = await response.json()
+    assert response.status == 400
+    assert expected in body['error']
+    assert not (tmp_path / 'runs').exists()

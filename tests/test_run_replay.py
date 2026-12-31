@@ -365,3 +365,79 @@ def test_run_replay_completes_with_null_probabilities(tmp_path: Path) -> None:
     assert result.buy_qty == result.sell_qty
     assert result.realized_pnl > Decimal(0)
     assert result.metrics.trade_count == 1
+
+
+@pytest.mark.parametrize('skip_signal', [False, True])
+def test_signed_replay(tmp_path: Path, skip_signal: bool) -> None:
+    '''Compare with Limen 6.0.1 on Grid's first 16 BTC hourly bars of 2025.
+
+    The fixture targets the recorded maker ratio on rising bars and zero
+    otherwise. Limen traded the same observations under four policies and
+    replayed rows 2 through 11 separately for the window check.
+    The barrier case retained every price and omitted only the fifth signal.
+    '''
+
+    import json
+    from dataclasses import replace
+
+    import polars as pl
+    from nexus.strategy.trade_contract import contract_digest
+
+    from praxis.replay.load_replay_bars import load_replay_bars
+    from praxis.replay.replay_contract import replay_contract
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures/cash_spot_golden.json').read_bytes())
+    case = fixture['cases'][1 if skip_signal else 0]
+    contract = case['contract']
+    digest = contract_digest(contract)
+    arrow = tmp_path / 'arrow'
+    conduit = tmp_path / 'conduit'
+    for root in (arrow, conduit):
+        (root / _SERIES).mkdir(parents=True)
+    data = pl.DataFrame(fixture['bars']).rename({'start_ns': 'ts'})
+    data.drop('target').write_ipc(arrow / _SERIES / 'latest.arrow')
+    reason = (pl.int_range(pl.len()) == 4) if skip_signal else pl.lit(0)
+    data.select('ts', pl.col('target').alias('prediction'),
+                pl.lit(None, dtype=pl.Float64).alias('probability'),
+                reason.cast(pl.Int8).alias('reason_code')).write_ipc(
+        conduit / _SERIES / 'latest.arrow',
+    )
+    manifest = conduit / 'serving_manifest.json'
+    manifest.write_text(json.dumps({'series': {_SERIES: {
+        'path': f'{_SERIES}/latest.arrow',
+        'prediction_mode': 'target_exposure', 'trade_contract_digest': digest,
+    }}}))
+    published = conduit / _SERIES / 'trade_contract.json'
+    published.write_text(json.dumps(contract))
+    binding = replay_contract(conduit, _SERIES)
+    bars = load_replay_bars(
+        arrow_dir=arrow, conduit_dir=conduit, series=_SERIES, interval_seconds=3600,
+        start=datetime(2025, 1, 1, tzinfo=UTC), end=datetime(2025, 1, 2, tzinfo=UTC),
+    )
+    record = tmp_path / 'signals.txt'
+    source = _RECORDING_SOURCE.replace('RECORD_PATH', repr(str(record))).replace(
+        "signal.get('_probs')", "signal.get('_prediction_mode')").replace(
+        'with _RECORD.open', 'assert params.get("trade_contract")["policy"]["product"]["kind"] == "cash_spot"\n        with _RECORD.open',
+    )
+    scenario = replace(_scenario(), bars=bars, interval_seconds=3600,
+                       binding=binding, strategy_source=source)
+    result = run_replay(scenario, work_dir=tmp_path / 'run')
+    assert result.bars == data.height
+    assert record.read_text().splitlines() == [
+        f"{target!r} 'target_exposure'" for i, target in enumerate(data['target'])
+        if not skip_signal or i != 4
+    ]
+    expected = fixture['without_signal_4'] if skip_signal else case['metrics']
+    assert result.metrics.snapshot == pytest.approx(expected, abs=1e-12, rel=1e-12)
+    assert replay_contract(tmp_path / 'run/conduit', _SERIES) == binding
+    restored = load_replay_bars(
+        arrow_dir=arrow, conduit_dir=tmp_path / 'run/conduit', series=_SERIES,
+        interval_seconds=3600, start=bars[0].settle, end=bars[-1].settle,
+    )
+    assert restored == bars
+    data.drop('target').slice(1).write_ipc(arrow / _SERIES / 'latest.arrow')
+    with pytest.raises(ValueError, match='missing execution prices'):
+        load_replay_bars(
+            arrow_dir=arrow, conduit_dir=conduit, series=_SERIES, interval_seconds=3600,
+            start=bars[0].settle, end=bars[-1].settle,
+        )

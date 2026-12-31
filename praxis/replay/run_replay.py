@@ -6,7 +6,7 @@ wiring (`StartupSequencer`, validator pipeline, `ExecutionManager`,
 `OutcomeProcessor`) built but with its realtime loops left unstarted.
 It then walks the scenario's settle-ordered bars, and for each one
 materializes the Conduit/OHLCV frames, sets the fill price, advances the
-clock, runs `PredictLoop.tick_once`, and settles the bar's commands and
+clock, runs `PredictLoop.tick_once` for usable signal rows, and settles the bar's commands and
 outcomes deterministically (`ExecutionManager.quiesce` +
 `OutcomeLoop.tick_once`) before moving on. Results are read back from the
 spine.
@@ -35,7 +35,7 @@ from praxis.core.domain.events import FillReceived, TradeOutcomeProduced
 from praxis.infrastructure.secret_store import Credentials
 from praxis.infrastructure.venue_adapter import VenueAdapter
 from praxis.launcher import InstanceConfig, Launcher, _NexusRuntime
-from praxis.replay.materialize_bar_frames import materialize_bar_frames
+from praxis.replay.materialize_bar_frames import materialize_bar_frames, publish_binding
 from praxis.replay.replay_clock import ReplayClock
 from praxis.replay.replay_scenario import ReplayScenario
 from praxis.replay.build_replay_report import build_replay_report
@@ -111,6 +111,7 @@ def run_replay(
     manifest_path = work_dir / 'manifest.yaml'
     manifest_path.write_text(_manifest_yaml(scenario))
 
+    publish_binding(conduit_dir, scenario.series, scenario.bars[0].settle, scenario.binding)
     clock = ReplayClock(scenario.bars[0].settle)
     adapter = ReplayVenueAdapter(
         clock=clock.now,
@@ -220,16 +221,17 @@ def _drive(
     trading: Trading,
     loop: asyncio.AbstractEventLoop,
 ) -> None:
-    '''Walk the scenario's bars, dispatching each through PredictLoop.'''
+    '''Walk the scenario's bars, dispatching only signal rows through PredictLoop.'''
 
     ohlcv_rows: list[tuple[int, float, float]] = []
-    prediction_rows: list[tuple[int, int | None, float | None]] = []
+    prediction_rows: list[tuple[int, int | float | None, float | None]] = []
     dollar_open_ts: list[int] = []
     bindings = runtime.sequencer.signal_bindings
 
     for bar in scenario.bars:
         ohlcv_rows.append((bar.ts_ns, bar.open, bar.close))
-        prediction_rows.append((bar.ts_ns, bar.prediction, bar.probability))
+        if bar.has_signal:
+            prediction_rows.append((bar.ts_ns, bar.prediction, bar.probability))
 
         if bar.start_ts_ns is not None:
             dollar_open_ts.append(bar.start_ts_ns)
@@ -241,13 +243,15 @@ def _drive(
             generated_at=bar.settle,
             ohlcv_rows=ohlcv_rows,
             prediction_rows=prediction_rows,
+            binding=scenario.binding,
             start_ts=dollar_open_ts or None,
         )
         adapter.set_price(Decimal(str(bar.close)))
         clock.advance_to(bar.settle)
 
-        for binding in bindings:
-            runtime.predict_loop.tick_once(binding)
+        if bar.has_signal:
+            for binding in bindings:
+                runtime.predict_loop.tick_once(binding)
 
         _settle(trading, runtime, scenario.account_id, loop)
 
@@ -317,6 +321,8 @@ def _manifest_yaml(scenario: ReplayScenario) -> str:
     '''Render the per-account manifest the StartupSequencer loads.'''
 
     capital = int(scenario.capital_pool)
+    digest = scenario.binding.digest
+    declaration = f'    trade_contract_digest: "{digest}"\n' if digest else ''
 
     return (
         f'account_id: {scenario.account_id}\n'
@@ -325,6 +331,7 @@ def _manifest_yaml(scenario: ReplayScenario) -> str:
         f'strategies:\n'
         f'  - id: replay_strat\n'
         f'    file: {_STRATEGY_FILENAME}\n'
+        f'{declaration}'
         f'    signal:\n'
         f'      series: {scenario.series}\n'
         f'      interval_seconds: {scenario.interval_seconds}\n'

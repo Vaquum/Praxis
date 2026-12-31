@@ -4007,6 +4007,7 @@ class Launcher:
             runtime.unknown_submission_monitor.stop()
 
             shutdown = ShutdownSequencer(
+                strategy_params=runtime.sequencer.strategy_params,
                 runner=runtime.runner,
                 manifest=runtime.manifest,
                 state_store=runtime.state_store,
@@ -4074,7 +4075,11 @@ class Launcher:
 
         praxis_outbound = _build_praxis_outbound(self._trading, self._loop)
 
+        conduit_dir = self._conduit_dir or Path(
+            os.environ.get('PRAXIS_CONDUIT_DIR', '/opt/conduit'),
+        )
         sequencer = StartupSequencer(
+            conduit_dir=conduit_dir,
             state_store=state_store,
             manifest_path=inst.manifest_path,
             strategies_base_path=inst.strategies_base_path,
@@ -4144,9 +4149,6 @@ class Launcher:
         capital_pct_by_strategy = {
             spec.strategy_id: spec.capital_pct for spec in manifest.strategies
         }
-        conduit_dir = self._conduit_dir or Path(
-            os.environ.get('PRAXIS_CONDUIT_DIR', '/opt/conduit'),
-        )
         arrow_dir = self._arrow_dir or Path(
             os.environ.get('PRAXIS_ARROW_DIR', '/opt/arrow'),
         )
@@ -4549,6 +4551,7 @@ class Launcher:
         sequencer.drain_pending_startup_actions(submitter)
 
         predict_loop = PredictLoop(
+            strategy_params=sequencer.strategy_params,
             runner=runner,
             signal_bindings=sequencer.signal_bindings,
             context_provider=context_provider,
@@ -4562,6 +4565,7 @@ class Launcher:
 
         if sequencer.timer_specs:
             timer_loop = TimerLoop(
+                strategy_params=sequencer.strategy_params,
                 runner=runner,
                 strategy_timers=sequencer.timer_specs,
                 context_provider=context_provider,
@@ -4571,6 +4575,7 @@ class Launcher:
         praxis_inbound = PraxisInbound(outcome_queue=outcome_queue)
 
         outcome_loop = OutcomeLoop(
+            strategy_params=sequencer.strategy_params,
             runner=runner,
             praxis_inbound=praxis_inbound,
             state=state,

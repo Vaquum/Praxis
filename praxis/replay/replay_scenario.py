@@ -7,6 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from praxis.infrastructure.venue_adapter import SymbolFilters
+from praxis.replay.replay_contract import BINARY, ReplayContract
 
 __all__ = ['ReplayBar', 'ReplayScenario']
 
@@ -26,10 +27,13 @@ class ReplayBar:
         open: The bar's open price; the intrabar move `close - open` is the
             Limen-parity entry-bar return.
         close: The bar's close price, used as the fill price.
-        prediction: Binary signal, 0 (exit) or 1 (enter); None when the
+        prediction: Binary decision or fractional target exposure. None when the
             producer published no prediction.
         probability: Model probability carried on the signal; None when
             the producer published no probability.
+        has_signal: Whether a usable prediction row exists at this price bar.
+        high: Recorded high for intrabar barriers.
+        low: Recorded low for intrabar barriers.
         start_ts_ns: The bar's open `ts` for dollar bars (whose `ts_ns`
             is the settle); None for time bars. Its presence makes the
             OHLCV frame carry a `start_ts` column, which is how the price
@@ -40,9 +44,12 @@ class ReplayBar:
     settle: datetime
     open: float
     close: float
-    prediction: int | None
+    prediction: int | float | None
     probability: float | None
     start_ts_ns: int | None = None
+    high: float | None = None
+    low: float | None = None
+    has_signal: bool = True
 
 
 @dataclass(frozen=True)
@@ -60,6 +67,7 @@ class ReplayScenario:
         filters: Venue filters for the symbol.
         strategy_source: Strategy module text defining a `Strategy` class.
         bars: Settle-ordered bars to replay.
+        binding: Validated serving metadata for this series.
     '''
 
     account_id: str
@@ -70,3 +78,4 @@ class ReplayScenario:
     filters: SymbolFilters
     strategy_source: str
     bars: tuple[ReplayBar, ...]
+    binding: ReplayContract = BINARY

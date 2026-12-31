@@ -162,3 +162,47 @@ def test_prediction_frame_writes_none_as_null(tmp_path: Path) -> None:
     assert frame['prediction'].to_list() == [1, None]
     assert frame['probability'].to_list() == [None, None]
     assert frame['reason_code'].to_list() == [0, 0]
+
+
+def test_publish_signed_binding(tmp_path: Path) -> None:
+    import json
+
+    import polars as pl
+    from nexus.strategy.trade_contract import contract_digest
+    from praxis.replay.replay_contract import ReplayContract, replay_contract
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures/cash_spot_golden.json').read_bytes())
+    contract = fixture['cases'][0]['contract']
+    binding = ReplayContract('target_exposure', contract_digest(contract), contract)
+    bar = next(row for row in fixture['bars'] if 0 < row['target'] < 1)
+    root = tmp_path / 'conduit'
+    ts = bar['start_ns']
+    materialize_bar_frames(
+        conduit_dir=root, arrow_dir=tmp_path / 'arrow', series=_SERIES,
+        generated_at=datetime.fromtimestamp(ts / _NS, tz=UTC),
+        ohlcv_rows=[(ts, bar['open'], bar['close'])],
+        prediction_rows=[(ts, bar['target'], None)], binding=binding,
+    )
+    assert replay_contract(root, _SERIES) == binding
+    entry = json.loads((root / 'serving_manifest.json').read_bytes())['series'][_SERIES]
+    assert pl.read_ipc(root / entry['path'])['prediction'][0] == bar['target']
+
+
+def test_replace_and_restore_contract(tmp_path: Path) -> None:
+    import json
+
+    from nexus.strategy.trade_contract import contract_digest
+
+    from praxis.replay.materialize_bar_frames import publish_binding
+    from praxis.replay.replay_contract import BINARY, ReplayContract, replay_contract
+
+    fixture = json.loads((Path(__file__).parent / 'fixtures/cash_spot_golden.json').read_bytes())
+    bindings = [
+        ReplayContract('target_exposure', contract_digest(case['contract']), case['contract'])
+        for case in fixture['cases']
+    ]
+    for binding in (bindings[0], bindings[1], BINARY, bindings[2], bindings[0]):
+        publish_binding(tmp_path, _SERIES, datetime.now(UTC), binding)
+        loaded = replay_contract(tmp_path, _SERIES)
+        assert loaded == binding
+        assert loaded.frame_name == 'predictions.arrow'
